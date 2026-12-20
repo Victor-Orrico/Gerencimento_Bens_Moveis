@@ -152,7 +152,8 @@ dialog::backdrop{background:#0008}
 </div></main>
 
 <datalist id="dlServ"></datalist>
-<datalist id="dlPat"></datalist>
+<datalist id="dlPatDev"></datalist>
+<datalist id="dlPatEnv"></datalist>
 <input type="file" id="fileImp" accept=".xlsx,.xlsm,.xls,.csv" hidden>
 <dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="sec nf" id="dlgNo">Cancelar</button><button class="nf" id="dlgYes">Confirmar</button></div></dialog>
 <div id="toast" role="status"></div>
@@ -282,19 +283,22 @@ await db.collection('historico').add({em:Date.now(),origem,ref,por:me.nome,movs:
 
 /* ---------- itens por patrimônio (devolução / envio) ---------- */
 function eqRow(it){return `<b>${esc(it.pat)}</b> · ${esc(it.desc)} ${esc(it.modelo||'')} <span class="mut small">NS ${esc(it.ns||'—')} · atual: ${esc(it.nome||'—')}${it.setor&&it.setor!==it.nome?' ('+esc(it.setor)+')':''}</span>`}
-function addPats(raw,list,def,all){const ids=String(raw).split(/[\s,;]+/).filter(Boolean);const bad=[],dup=[];
-for(const id of ids){const it=EQ.get(id);if(!it){bad.push(id);continue}if(all.includes(id)){dup.push(id);continue}list.push({pat:id,para:{...def}});all.push(id)}
-if(bad.length)toast('Não encontrado: '+bad.join(', '));else if(dup.length)toast('Já está na lista: '+dup.join(', '));return ids.length-bad.length-dup.length}
+function addPats(raw,list,def,all,ok,okMsg){const ids=String(raw).split(/[\s,;]+/).filter(Boolean);const bad=[],dup=[],no=[];
+for(const id of ids){const it=EQ.get(id);if(!it){bad.push(id);continue}if(!ok(it)){no.push(id);continue}if(all.includes(id)){dup.push(id);continue}list.push({pat:id,para:{...def}});all.push(id)}
+if(bad.length)toast('Não encontrado: '+bad.join(', '));else if(no.length)toast(okMsg+': '+no.join(', '));else if(dup.length)toast('Já está na lista: '+dup.join(', '));return ids.length-bad.length-dup.length-no.length}
+const devDono=it=>{const p=S.dev.p,s=String(p.siape||'').trim(),n=norm(p.nome);return (!!s&&String(it.siape||'').trim()===s)||(!!n&&norm(it.nome)===n)};
+const optPat=x=>`<option value="${esc(x.pat)}">${esc(x.desc)} ${esc(x.modelo||'')} · ${esc(x.nome||'')}</option>`;
+function dlDev(){const l=(S.dev.p.nome.trim()||String(S.dev.p.siape||'').trim())?[...EQ.values()].filter(devDono):[];$('#dlPatDev').innerHTML=l.map(optPat).join('');const hnt=$('#devHint');if(hnt)hnt.textContent=(S.dev.p.nome.trim()||String(S.dev.p.siape||'').trim())?`${l.length} bem(ns) no nome ou SIAPE desta pessoa.`:'Informe primeiro quem está devolvendo.'}
 
 /* ---------- devoluções ---------- */
 function renderDevForm(){const f=$('#devForm'),d=S.dev;guard(f,()=>{f.innerHTML=`${pessoa('dev.p',d.p,'Quem está devolvendo')}
 <div style="margin-top:14px"><label>Novo responsável padrão para os itens devolvidos</label>${pessoa('dev.def',d.def)}</div>
-<div class="row" style="margin-top:14px"><div><label for="devPat">Patrimônio</label><input id="devPat" list="dlPat" placeholder="Ex.: 870403" autocomplete="off"></div><div class="nf"><button class="sec" data-act="dev-add">Adicionar</button></div></div>
+<div class="row" style="margin-top:14px"><div><label for="devPat">Patrimônio</label><input id="devPat" list="dlPatDev" placeholder="Ex.: 870403" autocomplete="off"><div class="mut small" id="devHint" style="margin-top:4px"></div></div><div class="nf"><button class="sec" data-act="dev-add">Adicionar</button></div></div>
 <div class="lines">${d.itens.length?d.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div class="box" style="padding:12px;display:grid;gap:8px"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="dev-del" data-i="${i}" aria-label="Remover">×</button></div><div><label>Novo responsável</label>${pessoa('dev.itens.'+i+'.para',x.para)}</div></div>`}).join(''):'<div class="empty">Nenhum bem adicionado.</div>'}</div>
 <div><label for="devObs">Observação</label><input id="devObs" data-k="dev.obs" value="${esc(d.obs)}" placeholder="Ex.: equipamento com tela trincada"></div>
-<div class="row" style="margin-top:14px;justify-content:space-between"><span class="nf mut">${d.itens.length} bem(ns)</span><div class="nf"><button class="ok" data-act="dev-save" ${d.itens.length?'':'disabled'}>Registrar devolução</button></div></div>`})}
-function renderDevList(){const L=$('#devList');L.innerHTML=DEV.length?DEV.map(d=>`<article class="card" style="--c:var(--green)"><div class="top"><div><h3>${esc(d.numero)} · ${esc(d.devolvente?.nome)}</h3><div class="mut small">${fmt(d.criadaEm)} · recebido por ${esc(d.recebidoPor||'—')} · ${d.itens.length} bem(ns)</div></div><button class="sec" data-act="dev-pdf" data-id="${d.id}">Termo de devolução (PDF)</button></div><p class="small" style="margin:8px 0 0">${d.itens.map(x=>esc(x.pat)+' '+esc(x.desc)).join(' · ')}</p></article>`).join(''):'<div class="empty">Nenhuma devolução registrada.</div>'}
-async function devSave(){const d=S.dev;if(!d.p.nome.trim())return toast('Informe quem está devolvendo');if(d.itens.some(x=>!x.para?.nome?.trim()))return toast('Informe o novo responsável de todos os itens');
+<div class="row" style="margin-top:14px;justify-content:space-between"><span class="nf mut">${d.itens.length} bem(ns)</span><div class="nf"><button class="ok" data-act="dev-save" ${d.itens.length?'':'disabled'}>Registrar devolução</button></div></div>`;dlDev()})}
+function renderDevList(){dlDev();const L=$('#devList');L.innerHTML=DEV.length?DEV.map(d=>`<article class="card" style="--c:var(--green)"><div class="top"><div><h3>${esc(d.numero)} · ${esc(d.devolvente?.nome)}</h3><div class="mut small">${fmt(d.criadaEm)} · recebido por ${esc(d.recebidoPor||'—')} · ${d.itens.length} bem(ns)</div></div><button class="sec" data-act="dev-pdf" data-id="${d.id}">Termo de devolução (PDF)</button></div><p class="small" style="margin:8px 0 0">${d.itens.map(x=>esc(x.pat)+' '+esc(x.desc)).join(' · ')}</p></article>`).join(''):'<div class="empty">Nenhuma devolução registrada.</div>'}
+async function devSave(){const d=S.dev;if(!d.p.nome.trim())return toast('Informe quem está devolvendo');{const no=d.itens.filter(x=>!EQ.get(x.pat)||!devDono(EQ.get(x.pat))).map(x=>x.pat);if(no.length)return toast('Não está no nome ou SIAPE de quem devolve: '+no.join(', '))}if(d.itens.some(x=>!x.para?.nome?.trim()))return toast('Informe o novo responsável de todos os itens');
 try{const reg=await moverVarios(d.itens.map(x=>({pat:x.pat,para:{nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()}})),'Devolução',null);
 const rec={numero:numero('D'),criadaEm:Date.now(),devolvente:clone(d.p),recebidoPor:me.nome,obs:d.obs.trim(),itens:reg.map(r=>{const it=EQ.get(r.pat)||{};return {pat:r.pat,desc:r.desc,modelo:r.modelo,ns:it.ns||'',estado:it.estado||'',respAnterior:r.de,novoResp:r.para}})};
 const ref=await db.collection('devolucoes').add(rec);S.dev={p:{nome:'',siape:'',setor:''},def:{...ESTOQUE},obs:'',itens:[]};renderDevForm();toast('Devolução '+rec.numero+' registrada');
@@ -305,12 +309,12 @@ function renderEnvForm(){const f=$('#envForm'),e=S.env;guard(f,()=>{const n=e.ca
 f.innerHTML=`${pessoa('env.p',e.p,'Destinatário (novo responsável padrão)')}
 <div class="row" style="margin-top:10px"><div><label for="envLoc">Destino / endereço</label><input id="envLoc" data-k="env.local" value="${esc(e.local)}" placeholder="Ex.: Agência Lagarto/SE"></div><div><label for="envObs">Observação</label><input id="envObs" data-k="env.obs" value="${esc(e.obs)}"></div></div>
 ${e.caixas.map((c,b)=>`<div class="caixa"><div class="row" style="justify-content:space-between;align-items:center"><h3 class="nf">Caixa ${b+1}</h3><span class="nf mut small">${c.itens.length} bem(ns)</span>${e.caixas.length>1?`<div class="nf"><button class="x" data-act="env-delbox" data-b="${b}" aria-label="Remover caixa">×</button></div>`:''}</div>
-<div class="row" style="margin-top:8px"><div><input id="envPat${b}" list="dlPat" placeholder="Patrimônio para a caixa ${b+1}" aria-label="Patrimônio caixa ${b+1}" autocomplete="off"></div><div class="nf"><button class="sec" data-act="env-add" data-b="${b}">Adicionar</button></div></div>
+<div class="row" style="margin-top:8px"><div><input id="envPat${b}" list="dlPatEnv" placeholder="Patrimônio para a caixa ${b+1}" aria-label="Patrimônio caixa ${b+1}" autocomplete="off"></div><div class="nf"><button class="sec" data-act="env-add" data-b="${b}">Adicionar</button></div></div>
 <div class="lines">${c.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div style="display:grid;gap:6px;padding:8px 0;border-top:1px dashed var(--line)"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="env-del" data-b="${b}" data-i="${i}" aria-label="Remover">×</button></div>${pessoa(`env.caixas.${b}.itens.${i}.para`,x.para)}</div>`}).join('')}</div></div>`).join('')}
 <div class="row" style="margin-top:14px;justify-content:space-between"><div class="nf"><button class="sec" data-act="env-addbox">+ Nova caixa</button></div><div class="nf"><button data-act="env-save" ${n?'':'disabled'}>Registrar envio (${n})</button></div></div>`})}
 function renderEnvList(){const L=$('#envList');L.innerHTML=ENV.length?ENV.map(e=>`<article class="card" style="--c:var(--red)"><div class="top"><div><h3>${esc(e.numero)} · ${esc(e.destinatario?.nome)}</h3><div class="mut small">${fmt(e.criadoEm)} · ${esc(e.local||e.destinatario?.setor||'')} · ${e.caixas.length} caixa(s) · ${e.caixas.reduce((a,c)=>a+c.itens.length,0)} bem(ns)</div></div><div class="row nf"><div class="nf"><button class="sec" data-act="env-labels" data-id="${e.id}">Etiquetas (PDF)</button></div><div class="nf"><button class="sec" data-act="env-report" data-id="${e.id}">Relatório (PDF)</button></div></div></div>
 <p class="small" style="margin:8px 0 0">${e.caixas.map(c=>`<b>Caixa ${c.n}:</b> ${c.itens.map(x=>esc(x.pat)).join(', ')}`).join(' &nbsp; ')}</p></article>`).join(''):'<div class="empty">Nenhum envio registrado.</div>'}
-async function envSave(){const e=S.env;if(!e.p.nome.trim())return toast('Informe o destinatário');const cx=e.caixas.filter(c=>c.itens.length);if(cx.some(c=>c.itens.some(x=>!x.para?.nome?.trim())))return toast('Informe o novo responsável de todos os itens');
+async function envSave(){const e=S.env;if(!e.p.nome.trim())return toast('Informe o destinatário');const cx=e.caixas.filter(c=>c.itens.length);{const no=cx.flatMap(c=>c.itens).filter(x=>!EQ.get(x.pat)||!isEst(EQ.get(x.pat))).map(x=>x.pat);if(no.length)return toast('Não está mais no ESTOQUE: '+no.join(', '))}if(cx.some(c=>c.itens.some(x=>!x.para?.nome?.trim())))return toast('Informe o novo responsável de todos os itens');
 const ref0=numero('E');
 try{const flat=cx.flatMap(c=>c.itens.map(x=>({pat:x.pat,para:{nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()}})));
 const reg=await moverVarios(flat,'Envio',ref0);const byPat=Object.fromEntries(reg.map(r=>[r.pat,r]));
@@ -337,7 +341,7 @@ if(idx.pat==null||idx.desc==null)return toast('A aba '+sh+' precisa das colunas 
 const sv=v=>v instanceof Date?fmtD(v):String(v??'').trim();const B={};let n=0;
 for(const r of aoa.slice(1)){const pat=sv(r[idx.pat]);if(!pat)continue;const it={};for(const k in idx){const v=sv(r[idx[k]]);if(v!==''||['pat','desc','nome','siape','setor'].includes(k))it[k]=v}it.pat=pat;(B[bk(pat)]??={})[pkey(pat)]=it;n++}
 let serv=null;const ss=wb.SheetNames.find(x=>/servidor/i.test(x));if(ss){const a=X.utils.sheet_to_json(wb.Sheets[ss],{header:1,defval:''});const h=a[0].map(norm);const ni=h.findIndex(x=>x.startsWith('nome')),si=h.findIndex(x=>x.startsWith('siape')),li=h.findIndex(x=>x.startsWith('lota')),ti=h.findIndex(x=>x.startsWith('situa'));if(ni>=0)serv=a.slice(1).filter(r=>r[ni]).map(r=>({nome:sv(r[ni]),siape:sv(r[si]),lotacao:sv(r[li]),situacao:sv(r[ti])}))}
-if(!await ask(`Substituir o inventário atual por ${n} bens da aba "${sh}"? Os responsáveis passam a ser os da planilha. O histórico é mantido.`))return;
+if(!await ask(`Substituir o inventário atual por ${n} bens da aba "${sh}"${serv?` e a lista de ${serv.length} servidores`:''}? Os responsáveis passam a ser os da planilha. O histórico é mantido.`))return;
 $('#load').style.display='block';let k=0;for(let i=0;i<16;i++){const b='b'+String(i).padStart(2,'0');$('#load').textContent=`Importando… ${Math.round(k/16*100)}%`;await db.doc('inventario/'+b).set({items:B[b]||{}});k++}
 if(serv)await db.doc('config/servidores').set({lista:serv});$('#load').style.display='none';toast(n+' bens importados')}catch(e){$('#load').style.display='none';toast('Falha ao importar: '+(e.code||e.message))}}
 
@@ -386,7 +390,8 @@ await save(`Etiquetas ${e.numero}.pdf`,doc.output('blob'))}catch(er){if(!er.code
 document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset?.k;if(!k)return;let v=t.value;if(t.type==='number')v=Math.max(1,parseInt(v||'1',10)||1);
 if(k.startsWith('attObs.')){(S.attObs??={})[k.slice(7)]=v;return}setPath(S,k,v);
 if(t.classList.contains('pn')){const f=servFind(v);if(f){const base=k.slice(0,-5),box=t.closest('.pessoa');setPath(S,base+'.siape',f.siape);setPath(S,base+'.setor',f.setor);setPath(S,base+'.nome',f.nome);box.querySelector(`[data-k="${base}.siape"]`).value=f.siape;box.querySelector(`[data-k="${base}.setor"]`).value=f.setor;
- if(k==='env.p.nome')S.env.caixas.forEach(c=>c.itens.forEach(x=>{if(!x.para.nome)x.para={...f}}))}}});
+ if(k==='env.p.nome')S.env.caixas.forEach(c=>c.itens.forEach(x=>{if(!x.para.nome)x.para={...f}}))}}
+if(k.startsWith('dev.p.'))dlDev()});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const t=ev.target;if(t.id==='devPat'){ev.preventDefault();act('dev-add',{})}else if(t.id?.startsWith('envPat')){ev.preventDefault();act('env-add',{b:t.id.slice(6)})}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;act(b.dataset.act,b.dataset,b)});
 async function act(a,d,btn){if(a!=='tab'&&document.activeElement?.blur)document.activeElement.blur();const allPats=()=>[...S.dev.itens.map(x=>x.pat)],envPats=()=>S.env.caixas.flatMap(c=>c.itens.map(x=>x.pat));
@@ -402,13 +407,13 @@ case 'att-close':delete S.att[d.id];renderPed();break;
 case 'att-save':await busy(()=>attSave(d.id));break;
 case 'att-refuse':await busy(()=>attRefuse(d.id));break;
 case 'sol-pdf':await busy(()=>pdfEntrega(SOL.find(x=>x.id===d.id)));break;
-case 'dev-add':{const i=$('#devPat');if(addPats(i.value,S.dev.itens,S.dev.def,allPats())){renderDevForm();$('#devPat')?.focus()}else i.select();break}
+case 'dev-add':{const i=$('#devPat');if(!S.dev.p.nome.trim()&&!String(S.dev.p.siape||'').trim()){toast('Informe primeiro quem está devolvendo');break}if(addPats(i.value,S.dev.itens,S.dev.def,allPats(),devDono,'Não está no nome ou SIAPE de quem devolve')){renderDevForm();$('#devPat')?.focus()}else i.select();break}
 case 'dev-del':S.dev.itens.splice(+d.i,1);renderDevForm();break;
 case 'dev-save':await busy(devSave);break;
 case 'dev-pdf':await busy(()=>pdfDev(DEV.find(x=>x.id===d.id)));break;
 case 'env-addbox':S.env.caixas.push({itens:[]});renderEnvForm();$('#envPat'+(S.env.caixas.length-1))?.focus();break;
 case 'env-delbox':if(!S.env.caixas[+d.b].itens.length||await ask('Remover a caixa '+(+d.b+1)+' e seus itens?')){S.env.caixas.splice(+d.b,1);renderEnvForm()}break;
-case 'env-add':{const i=$('#envPat'+d.b);const def=S.env.p.nome?{...S.env.p}:{nome:'',siape:'',setor:''};if(addPats(i.value,S.env.caixas[+d.b].itens,def,envPats())){renderEnvForm();$('#envPat'+d.b)?.focus()}else i.select();break}
+case 'env-add':{const i=$('#envPat'+d.b);const def=S.env.p.nome?{...S.env.p}:{nome:'',siape:'',setor:''};if(addPats(i.value,S.env.caixas[+d.b].itens,def,envPats(),isEst,'Não está no ESTOQUE')){renderEnvForm();$('#envPat'+d.b)?.focus()}else i.select();break}
 case 'env-del':S.env.caixas[+d.b].itens.splice(+d.i,1);renderEnvForm();break;
 case 'env-save':await busy(envSave);break;
 case 'env-labels':await busy(()=>pdfEtiquetas(ENV.find(x=>x.id===d.id)));break;
@@ -428,7 +433,7 @@ addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(document.ge
 /* ---------- dados ---------- */
 function onData(which){optCache.clear();
 if(which==='inv'||which==='serv'){$('#dlServ').innerHTML=[`<option value="${esc(ESTOQUE.nome)}">`,...SERV.map(s=>`<option value="${esc(s.nome)}">${esc(s.lotacao)}</option>`)].join('');}
-if(which==='inv'){$('#dlPat').innerHTML=[...EQ.values()].map(x=>`<option value="${esc(x.pat)}">${esc(x.desc)} ${esc(x.modelo||'')} · ${esc(x.nome||'')}</option>`).join('');let e=0;for(const x of EQ.values())if(isEst(x))e++;$('#kEst').textContent=e.toLocaleString('pt-BR');$('#kTot').textContent=EQ.size.toLocaleString('pt-BR')}
+if(which==='inv'){$('#dlPatEnv').innerHTML=[...EQ.values()].filter(isEst).map(optPat).join('');dlDev();let e=0;for(const x of EQ.values())if(isEst(x))e++;$('#kEst').textContent=e.toLocaleString('pt-BR');$('#kTot').textContent=EQ.size.toLocaleString('pt-BR')}
 {const n=penRows().length;$('#tPen').textContent=n||'';$('#tPen').hidden=!n}$('#kPen').textContent=SOL.filter(s=>s.status==='pendente'||s.status==='parcial').length;
 if(which==='inv'&&SSI&&ready.inv)pubTipos();
 renderTab()}
