@@ -167,7 +167,7 @@ dialog::backdrop{background:#0008}
 
 <script>
 {
-const ESTOQUE={nome:'SES/SE-SSI',siape:'1482',setor:'SES/SE-SSI'};
+const ESTOQUE={nome:'ESTOQUE',siape:'1482',setor:'SES/SE-SSI'};
 const COLS=[['pat','Patrimônio'],['desc','Descrição'],['modelo','Modelo'],['win','Windows'],['ns','NS'],['imei1','IMEI 1'],['imei2','IMEI 2'],['siape','Siape'],['nome','Nome'],['setor','Setor'],['dataAq','Data Aquisição'],['estado','Estado'],['defeito','Defeito'],['local','Localização'],['valor','Valor Aquisição']];
 const LIB={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',at:'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'};
 
@@ -178,7 +178,7 @@ const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'
 const fmtD=t=>new Date(t).toLocaleDateString('pt-BR');
 const bk=pat=>{const n=parseInt(String(pat).replace(/\D/g,''),10);return 'b'+String((isNaN(n)?[...String(pat)].reduce((a,c)=>a+c.charCodeAt(0),0):n)%16).padStart(2,'0')};
 const pkey=pat=>'p'+String(pat).replace(/[^A-Za-z0-9_-]/g,'_');
-const isEst=it=>String(it.siape)===ESTOQUE.siape||it.nome===ESTOQUE.nome;
+const isEst=it=>String(it.siape)===ESTOQUE.siape||norm(it.nome)===norm(ESTOQUE.nome);
 const pessoaTxt=p=>p?[p.nome,p.siape&&('SIAPE '+p.siape),p.setor].filter(Boolean).join(' · '):'';
 const numero=pre=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return pre+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()};
 const clone=o=>JSON.parse(JSON.stringify(o));
