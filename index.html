@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos de equipamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#e9ecf2);--mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6ec,#262c36);--card:light-dark(#f6f7f9,#161b23);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--field:light-dark(#fff,#0b0e13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+h2{font-size:clamp(24px,4vw,34px);font-weight:800}
+h3{font-size:18px;font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;font-size:16px}
+input,select,textarea{background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button{min-height:44px;border-radius:8px;border:0;padding:0 16px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.ok{background:var(--green)}button.bad{background:var(--red)}
+button.x{background:transparent;color:var(--mut);padding:0 10px;font-size:22px}
+button:disabled{opacity:.5;cursor:default}
+label{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.tag.pendente{background:var(--amber);color:#111;border:0}.tag.parcial{background:#ffe08a;color:#111;border:0}.tag.atendida{background:var(--green);color:#fff;border:0}.tag.recusada{background:var(--red);color:#fff;border:0}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;padding-top:26px;padding-bottom:22px}
+header h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+header p{margin:6px 0 0;opacity:.9}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1}
+.kpi span{font-size:14px;opacity:.9}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;position:relative;padding-top:10px}
+nav button{flex:none;background:transparent;color:var(--ink);border-radius:0;padding:0 14px 0 30px;position:relative;border-bottom:6px solid var(--c,#999);opacity:.55}
+nav button::before{content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;margin-top:-9px;border-radius:50%;border:3px solid var(--c);background:var(--bg)}
+nav button[aria-selected=true]{opacity:1;font-weight:800}
+nav button[aria-selected=true]::before{background:var(--c)}
+nav button[hidden]{display:none}
+#who{margin-left:auto;align-self:center;font-size:14px;color:var(--mut);flex:none;padding:0 4px}
+</style>
+<header><div class="wrap">
+  <div><h1>Pedidos de equipamentos</h1><p>Solicitações, devoluções e envios · SSI</p></div>
+  <div class="kpis"><div class="kpi"><b id="kEst">–</b><span>em estoque SSI</span></div><div class="kpi"><b id="kPen">–</b><span>pedidos pendentes</span></div><div class="kpi"><b id="kTot">–</b><span>bens cadastrados</span></div></div>
+</div></header>
+<nav><div class="wrap" role="tablist" id="tabs">
+  <button data-act="tab" data-v="solicitar" style="--c:var(--blue)">Solicitar</button>
+  <button data-act="tab" data-v="pedidos" style="--c:var(--amber)" id="tabPed">Meus pedidos</button>
+  <button data-act="tab" data-v="devolucoes" style="--c:var(--green)" data-ssi hidden>Devoluções</button>
+  <button data-act="tab" data-v="envios" style="--c:var(--red)" data-ssi hidden>Envios</button>
+  <button data-act="tab" data-v="pendentes" style="--c:#0093b8" data-ssi hidden>Pendentes de transferência <span id="tPen" class="tag"></span></button>
+  <button data-act="tab" data-v="inventario" style="--c:#111418" data-ssi hidden>Inventário</button>
+  <button data-act="tab" data-v="historico" style="--c:#8a93a3" data-ssi hidden>Histórico</button>
+  <span id="who"></span><button class="sec" id="btnLogin" data-act="login" style="flex:none;align-self:center;min-height:38px;margin-bottom:6px">Entrar (SSI)</button>
+</div></nav>
+
+<style>
+main{padding:26px 0 60px}
+section.pane{display:none}section.pane.on{display:block}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.row>*{flex:1 1 160px}
+.row>.nf{flex:0 0 auto}
+.lines{display:grid;gap:8px;margin:12px 0}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;align-items:center}
+.pessoa{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:600px){.pessoa{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pessoa>:first-child{grid-column:1/-1}}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cards{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;border-left:6px solid var(--c,var(--line))}
+.card .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:36px;padding:0 12px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr);gap:8px;padding:10px 0;border-top:1px dashed var(--line)}
+@media(max-width:700px){.slot{grid-template-columns:minmax(0,1fr)}}
+.done{font-size:15px;padding:8px 0;border-top:1px dashed var(--line)}
+.caixa{border:2px solid var(--red);border-radius:12px;padding:14px;margin-top:12px}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw}
+dialog{border:0;border-radius:14px;padding:22px;max-width:460px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+#load{padding:14px 18px;margin-bottom:16px;border-radius:10px;background:var(--card);display:none}
+</style>
+<main><div class="wrap">
+<div id="load"></div>
+
+<section class="pane" id="p-solicitar">
+  <div class="head"><h2>Novo pedido</h2><span class="mut small">Escolha o tipo de item e a quantidade. Adicione uma linha para cada tipo.</span></div>
+  <div class="box" id="solForm"></div>
+</section>
+
+<section class="pane" id="p-pedidos">
+  <div class="head"><h2 id="pedTitle">Solicitações</h2><div class="chips" id="pedFilt"></div></div>
+  <div class="cards" id="pedList"></div>
+</section>
+
+<section class="pane" id="p-devolucoes">
+  <div class="head"><h2>Registrar devolução</h2><span class="mut small">Digite ou leia o patrimônio; vários separados por espaço também funcionam.</span></div>
+  <div class="box" id="devForm"></div>
+  <h3 style="margin:28px 0 12px">Devoluções registradas</h3>
+  <div class="cards" id="devList"></div>
+</section>
+
+<section class="pane" id="p-envios">
+  <div class="head"><h2>Preparar envio</h2><span class="mut small">Separe os bens por caixa. Cada caixa gera uma etiqueta.</span></div>
+  <div class="box" id="envForm"></div>
+  <h3 style="margin:28px 0 12px">Envios registrados</h3>
+  <div class="cards" id="envList"></div>
+</section>
+
+<section class="pane" id="p-pendentes">
+  <div class="head"><h2>Pendentes de transferência</h2><div class="row nf"><div style="min-width:220px"><input id="pq" placeholder="Filtrar por patrimônio, nome ou nº" aria-label="Filtrar pendentes"></div><div class="nf"><button class="ok" data-act="pen-mark" id="penBtn" disabled>Marcar como transferido</button></div></div></div>
+  <p class="mut small" style="margin:-6px 0 12px">Bens que já mudaram de responsável no site e aguardam a transferência formal. Marque um ou vários e confirme; eles passam para o Histórico.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="penAll" aria-label="Selecionar todos" style="width:22px;min-height:22px"></th><th>Data</th><th>Origem</th><th>Patrimônio</th><th>Descrição</th><th>De</th><th>Para</th><th>Por</th></tr></thead><tbody id="penBody"></tbody></table></div>
+</section>
+
+<section class="pane" id="p-inventario">
+  <div class="head"><h2>Inventário</h2><div class="row" id="invTools"></div></div>
+  <div class="row" style="margin-bottom:14px">
+    <div><label for="fq">Buscar</label><input id="fq" placeholder="Patrimônio, NS, modelo, nome ou setor"></div>
+    <div class="nf" style="min-width:180px"><label for="fd">Descrição</label><select id="fd"></select></div>
+    <div class="nf"><label for="fe">Responsável</label><select id="fe"><option value="">Todos</option><option value="est">Só estoque SSI</option></select></div>
+  </div>
+  <div class="mut small" id="invCount" style="margin-bottom:6px"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Patrimônio</th><th>Descrição</th><th>Modelo</th><th>NS</th><th>Estado</th><th>Responsável</th><th>Setor</th></tr></thead><tbody id="invBody"></tbody></table></div>
+  <div style="margin-top:12px"><button class="sec" data-act="inv-more" id="invMore" hidden>Mostrar mais</button></div>
+</section>
+
+<section class="pane" id="p-historico">
+  <div class="head"><h2>Histórico de movimentações</h2><div style="min-width:240px"><input id="hq" placeholder="Filtrar por patrimônio ou nome" aria-label="Filtrar histórico"></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Origem</th><th>Patrimônio</th><th>Descrição</th><th>De</th><th>Para</th><th>Por</th><th>Transferido em</th></tr></thead><tbody id="hisBody"></tbody></table></div>
+</section>
+</div></main>
+
+<datalist id="dlServ"></datalist>
+<datalist id="dlPat"></datalist>
+<input type="file" id="fileImp" accept=".xlsx,.xlsm,.xls,.csv" hidden>
+<dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="sec nf" id="dlgNo">Cancelar</button><button class="nf" id="dlgYes">Confirmar</button></div></dialog>
+<div id="toast" role="status"></div>
+<dialog id="dlgLogin"><form id="fLogin"><h3 style="margin-bottom:14px">Entrar como equipe SSI</h3>
+<div style="display:grid;gap:10px"><div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required></div><div><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required></div></div>
+<p id="lErr" class="small" style="color:var(--red);min-height:1.2em"></p>
+<div class="row" style="justify-content:space-between"><button type="button" class="sec nf" id="lReset">Esqueci a senha</button><div class="row nf"><button type="button" class="sec nf" id="lCancel">Cancelar</button><button class="nf" type="submit">Entrar</button></div></div></form></dialog>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+{
+const ESTOQUE={nome:'SES/SE-SSI',siape:'1482',setor:'SES/SE-SSI'};
+const COLS=[['pat','Patrimônio'],['desc','Descrição'],['modelo','Modelo'],['win','Windows'],['ns','NS'],['imei1','IMEI 1'],['imei2','IMEI 2'],['siape','Siape'],['nome','Nome'],['setor','Setor'],['dataAq','Data Aquisição'],['estado','Estado'],['defeito','Defeito'],['local','Localização'],['valor','Valor Aquisição']];
+const LIB={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',at:'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const fmtD=t=>new Date(t).toLocaleDateString('pt-BR');
+const bk=pat=>{const n=parseInt(String(pat).replace(/\D/g,''),10);return 'b'+String((isNaN(n)?[...String(pat)].reduce((a,c)=>a+c.charCodeAt(0),0):n)%16).padStart(2,'0')};
+const pkey=pat=>'p'+String(pat).replace(/[^A-Za-z0-9_-]/g,'_');
+const isEst=it=>String(it.siape)===ESTOQUE.siape||it.nome===ESTOQUE.nome;
+const pessoaTxt=p=>p?[p.nome,p.siape&&('SIAPE '+p.siape),p.setor].filter(Boolean).join(' · '):'';
+const numero=pre=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return pre+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',4200)};
+const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.showModal();$('#dlgYes').onclick=()=>{d.close();r(true)};$('#dlgNo').onclick=()=>{d.close();r(false)}});
+const libs={};const load=src=>libs[src]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('lib'))};document.head.appendChild(s)});
+const loadPdf=()=>load(LIB.pdf).then(()=>load(LIB.at));
+
+let db=null,dl=null,me={id:null,nome:''},SSI=false;
+const EQ=new Map();let SERV=[],SOL=[],DEV=[],ENV=[],HIS=[];let ready={inv:false};
+const S={tab:'solicitar',sol:{p:{nome:'',siape:'',setor:''},obs:'',itens:[{desc:'',qtd:1}]},dev:{p:{nome:'',siape:'',setor:''},def:{...ESTOQUE},obs:'',itens:[]},env:{p:{nome:'',siape:'',setor:''},local:'',obs:'',caixas:[{itens:[]}]},att:{},pedF:'abertas',invN:100,penSel:new Set()};
+
+function setPath(o,k,v){const p=k.split('.');let c=o;for(let i=0;i<p.length-1;i++){c=c[p[i]]??=(/^\d+$/.test(p[i+1])?[]:{})}c[p.at(-1)]=v}
+function getPath(o,k){return k.split('.').reduce((c,x)=>c?.[x],o)}
+function servFind(nome){const n=norm(nome);if(!n)return null;if(n===norm(ESTOQUE.nome))return {...ESTOQUE};const s=SERV.find(x=>norm(x.nome)===n);return s?{nome:s.nome,siape:s.siape,setor:s.lotacao}:null}
+
+function pessoa(k,p,lbl){return `<div class="pessoa">
+<div>${lbl?`<label>${esc(lbl)}</label>`:''}<input class="pn" list="dlServ" data-k="${k}.nome" value="${esc(p?.nome)}" placeholder="Nome" aria-label="${esc(lbl||'Nome')}"></div>
+<div>${lbl?'<label>SIAPE</label>':''}<input data-k="${k}.siape" value="${esc(p?.siape)}" placeholder="SIAPE" inputmode="numeric" aria-label="SIAPE"></div>
+<div>${lbl?'<label>Setor</label>':''}<input data-k="${k}.setor" value="${esc(p?.setor)}" placeholder="Setor" aria-label="Setor"></div></div>`}
+
+const pend=new Set();
+function guard(el,fn){const a=document.activeElement;if(el&&a&&el.contains(a)&&a.matches('input,select,textarea')){pend.add(fn);return}fn()}
+let down=false;const flush=()=>{if(down||document.activeElement?.matches?.('input,select,textarea'))return;const f=[...pend];pend.clear();f.forEach(x=>x())};
+addEventListener('pointerdown',()=>down=true,true);for(const x of['pointerup','pointercancel'])addEventListener(x,()=>{down=false;setTimeout(flush,50)},true);
+document.addEventListener('focusout',()=>setTimeout(flush,0));
+
+/* ---------- tabs ---------- */
+function showTab(t){S.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));renderTab();if(location.hash.slice(1)!==t)history.replaceState(null,'','#'+t)}
+function renderTab(){({solicitar:renderSolForm,pedidos:renderPed,devolucoes:()=>{renderDevForm();renderDevList()},envios:()=>{renderEnvForm();renderEnvList()},pendentes:renderPen,inventario:renderInv,historico:renderHis})[S.tab]?.()}
+
+/* ---------- solicitar ---------- */
+let PUB=null;
+function tiposInfo(){const t={};if(EQ.size){for(const it of EQ.values()){if(!it.desc)continue;const o=t[it.desc]??={total:0,estoque:0};o.total++;if(isEst(it))o.estoque++}}else if(PUB)Object.assign(t,PUB);return t}
+const tipos=()=>Object.keys(tiposInfo()).sort();
+function renderSolForm(){const f=$('#solForm');guard(f,()=>{const TI=tiposInfo(),est={};for(const k in TI)est[k]=TI[k].estoque;
+const opts=tipos().map(t=>`<option value="${esc(t)}">${esc(t)}${est[t]?` (${est[t]} em estoque)`:''}</option>`).join('');
+f.innerHTML=`${pessoa('sol.p',S.sol.p,'Solicitante')}
+<div class="lines">${S.sol.itens.map((l,i)=>`<div class="line"><select data-k="sol.itens.${i}.desc" aria-label="Item ${i+1}"><option value="">Escolha o item…</option>${opts}</select><input type="number" min="1" data-k="sol.itens.${i}.qtd" value="${esc(l.qtd)}" aria-label="Quantidade"><button class="x" data-act="sol-del" data-i="${i}" aria-label="Remover linha" ${S.sol.itens.length<2?'disabled':''}>×</button></div>`).join('')}</div>
+<div class="row"><div class="nf"><button class="sec" data-act="sol-add">+ Adicionar outro item</button></div></div>
+<div style="margin-top:14px"><label for="solObs">Observação (opcional)</label><textarea id="solObs" data-k="sol.obs" rows="2" placeholder="Ex.: para o novo servidor do setor">${esc(S.sol.obs)}</textarea></div>
+<div class="row" style="margin-top:14px;justify-content:flex-end"><div class="nf"><button data-act="sol-send">Enviar pedido</button></div></div>
+${!tipos().length?'<p class="mut small">Carregando lista de itens…</p>':''}`;
+S.sol.itens.forEach((l,i)=>{const s=f.querySelector(`[data-k="sol.itens.${i}.desc"]`);s.value=l.desc});})}
+
+async function solSend(){const s=S.sol;if(!s.p.nome.trim())return toast('Informe o nome do solicitante');const itens=s.itens.filter(l=>l.desc&&+l.qtd>0);if(!itens.length)return toast('Escolha pelo menos um item');
+const merged={};itens.forEach(l=>merged[l.desc]=(merged[l.desc]||0)+Math.floor(+l.qtd));
+const doc={numero:numero('S'),criadaEm:Date.now(),solic:{nome:s.p.nome.trim(),siape:String(s.p.siape||'').trim(),setor:String(s.p.setor||'').trim()},obs:s.obs.trim(),status:'pendente',itens:Object.entries(merged).map(([desc,qtd])=>({desc,qtd,atend:Array(qtd).fill(null)}))};
+try{const ref=await db.collection('solicitacoes').add(doc);addMine(ref.id);S.sol.itens=[{desc:'',qtd:1}];S.sol.obs='';renderSolForm();toast('Pedido '+doc.numero+' enviado');S.pedF='minhas';showTab('pedidos')}catch(e){toast(e.code==='permission-denied'?'O pedido não foi aceito pelo servidor. Confira os campos e tente de novo.':'Não foi possível enviar. Tente de novo.')}}
+
+/* ---------- pedidos ---------- */
+const COR={pendente:'var(--amber)',parcial:'#ffd04d',atendida:'var(--green)',recusada:'var(--red)'};
+const LBL={pendente:'Pendente',parcial:'Parcial',atendida:'Atendida',recusada:'Recusada'};
+function renderPed(){const F=SSI?[['abertas','Em aberto'],['atendida','Atendidas'],['recusada','Recusadas'],['todas','Todas']]:[['minhas','Meus pedidos']];
+if(!F.some(x=>x[0]===S.pedF))S.pedF=F[0][0];
+$('#pedFilt').innerHTML=F.map(([v,l])=>`<button class="sec" data-act="ped-f" data-v="${v}" aria-pressed="${S.pedF===v}">${l}</button>`).join('');
+const L=$('#pedList');guard(L,()=>{let list=SOL;const f=S.pedF;
+if(f==='abertas')list=list.filter(s=>s.status==='pendente'||s.status==='parcial');else if(f==='minhas')list=SSI?list.filter(s=>MINE.includes(s.id)):MINE.map(id=>MYDOCS[id]).filter(Boolean).sort((a,b)=>b.criadaEm-a.criadaEm);else if(f!=='todas')list=list.filter(s=>s.status===f);
+L.innerHTML=list.length?list.map(pedCard).join(''):`<div class="empty">${f==='abertas'?'Nenhum pedido em aberto.':f==='minhas'?'Os pedidos que você enviar deste navegador aparecem aqui.':'Nenhum pedido aqui ainda.'}</div>`;afterRenderAtt()})}
+const optCache=new Map();
+function eqOpts(desc){if(optCache.has(desc))return optCache.get(desc);const l=[...EQ.values()].filter(x=>x.desc===desc).sort((a,b)=>isEst(b)-isEst(a)||String(b.pat).localeCompare(String(a.pat),undefined,{numeric:true}));
+const h=l.map(x=>`<option value="${esc(x.pat)}">${esc(x.pat)} · ${esc(x.modelo||'s/ modelo')} · ${esc(x.estado||'')} · ${isEst(x)?'ESTOQUE':esc('com '+(x.nome||'?'))}</option>`).join('');optCache.set(desc,h);return h}
+function pedCard(s){const open=S.att[s.id];const tot=s.itens.reduce((a,i)=>a+i.qtd,0),feitos=s.itens.reduce((a,i)=>a+i.atend.filter(Boolean).length,0);
+let body=s.itens.map((it,i)=>`<div style="margin-top:10px"><b>${esc(it.desc)}</b> <span class="mut">× ${esc(it.qtd)}</span>${
+it.atend.map((a,j)=>a?`<div class="done">✓ <b>${esc(a.pat)}</b> ${esc(EQ.get(String(a.pat))?.modelo||'')} → ${esc(pessoaTxt(a.para))} <span class="mut small">${fmt(a.em)}</span></div>`:
+(open?`<div class="slot"><div><label>Patrimônio ${j+1}</label><select data-k="att.${s.id}.${i}.${j}.pat"><option value="">— escolher —</option>${eqOpts(it.desc)}</select></div><div><label>Novo responsável</label>${pessoa(`att.${s.id}.${i}.${j}.para`,open[i][j].para)}</div></div>`:'')).join('')}</div>`).join('');
+const acts=[];
+if(SSI&&!open&&(s.status==='pendente'||s.status==='parcial'))acts.push(`<button data-act="att-open" data-id="${s.id}">Atender</button>`);
+if(open)acts.push(`<button class="sec" data-act="att-close" data-id="${s.id}">Cancelar</button>`,`<button class="bad" data-act="att-refuse" data-id="${s.id}">Recusar pedido</button>`,`<button class="ok" data-act="att-save" data-id="${s.id}">Salvar atendimento</button>`);
+if(feitos)acts.push(`<button class="sec" data-act="sol-pdf" data-id="${s.id}">Termo de entrega (PDF)</button>`);
+return `<article class="card" style="--c:${COR[s.status]}"><div class="top"><div><h3>${esc(s.numero)} · ${esc(s.solic?.nome)}</h3><div class="mut small">${esc([s.solic?.setor,s.solic?.siape&&'SIAPE '+s.solic.siape].filter(Boolean).join(' · '))} · ${fmt(s.criadaEm)}</div></div><span class="tag ${s.status}">${LBL[s.status]} ${feitos}/${tot}</span></div>
+${s.obs?`<p class="small" style="margin:8px 0 0">“${esc(s.obs)}”</p>`:''}${body}
+${open?`<div style="margin-top:10px"><label>Resposta ao solicitante (opcional)</label><input data-k="attObs.${s.id}" value="${esc(S.attObs?.[s.id]||'')}" placeholder="Ex.: retirar na SSI"></div>`:''}
+${s.resposta?.obs?`<p class="small" style="margin:10px 0 0"><b>SSI:</b> ${esc(s.resposta.obs)} <span class="mut">(${esc(s.resposta.por||'')} · ${fmt(s.resposta.em)})</span></p>`:''}
+${acts.length?`<div class="row" style="margin-top:12px;justify-content:flex-end">${acts.map(a=>`<div class="nf">${a}</div>`).join('')}</div>`:''}</article>`}
+function attOpen(id){const s=SOL.find(x=>x.id===id);S.att[id]=s.itens.map(it=>it.atend.map(()=>({pat:'',para:{...s.solic}})));renderPed()}
+function afterRenderAtt(){for(const id in S.att){S.att[id].forEach((r,i)=>r.forEach((x,j)=>{const el=document.querySelector(`[data-k="att.${id}.${i}.${j}.pat"]`);if(el)el.value=x.pat}))}}
+
+async function attSave(id){const s=SOL.find(x=>x.id===id),d=S.att[id];const itens=clone(s.itens);const movs=[];const used=new Set(SOL.flatMap(o=>o.itens.flatMap(i=>i.atend.filter(Boolean).map(a=>String(a.pat)))));
+for(let i=0;i<itens.length;i++)for(let j=0;j<itens[i].atend.length;j++){if(itens[i].atend[j])continue;const x=d[i][j];if(!x.pat)continue;
+ if(movs.some(m=>m.pat===x.pat))return toast('O patrimônio '+x.pat+' foi escolhido duas vezes');
+ if(!x.para?.nome?.trim())return toast('Informe o novo responsável do patrimônio '+x.pat);
+ const para={nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()};
+ itens[i].atend[j]={pat:x.pat,para,em:Date.now(),por:me.nome};movs.push({pat:x.pat,para})}
+if(!movs.length)return toast('Escolha ao menos um patrimônio');
+const ja=movs.filter(m=>used.has(m.pat));if(ja.length&&!await ask('O patrimônio '+ja.map(m=>m.pat).join(', ')+' já foi entregue em outro pedido. Continuar mesmo assim?'))return;
+const falta=itens.some(i=>i.atend.some(a=>!a));
+try{await moverVarios(movs,'Solicitação',s.numero);
+await db.doc('solicitacoes/'+id).update({itens,status:falta?'parcial':'atendida',resposta:{por:me.nome,em:Date.now(),obs:(S.attObs?.[id]||'').trim()}});
+delete S.att[id];toast(falta?'Atendimento parcial salvo':'Pedido atendido e responsáveis atualizados');renderPed()}catch(e){toast('Erro ao salvar: '+(e.code||e.message))}}
+async function attRefuse(id){const s=SOL.find(x=>x.id===id);if(!await ask('Recusar o pedido '+s.numero+'? Itens já entregues continuam registrados.'))return;
+try{await db.doc('solicitacoes/'+id).update({status:'recusada',resposta:{por:me.nome,em:Date.now(),obs:(S.attObs?.[id]||'').trim()}});delete S.att[id];renderPed()}catch(e){toast('Erro: '+(e.code||e.message))}}
+
+/* ---------- mover no inventário ---------- */
+async function moverVarios(movs,origem,ref){const by={};const reg=[];
+for(const m of movs){const it=EQ.get(String(m.pat));if(!it)throw new Error('Patrimônio '+m.pat+' não encontrado');
+ (by[bk(it.pat)]??={})[pkey(it.pat)]={siape:m.para.siape||'',nome:m.para.nome,setor:m.para.setor||''};
+ reg.push({pat:String(it.pat),desc:it.desc||'',modelo:it.modelo||'',de:{nome:it.nome||'',siape:String(it.siape||''),setor:it.setor||''},para:m.para})}
+for(const b in by){const a=[];for(const k in by[b])for(const f of ['siape','nome','setor'])a.push(new firebase.firestore.FieldPath('items',k,f),by[b][k][f]);await db.doc('inventario/'+b).update(...a)}
+await db.collection('historico').add({em:Date.now(),origem,ref,por:me.nome,movs:reg});return reg}
+
+/* ---------- itens por patrimônio (devolução / envio) ---------- */
+function eqRow(it){return `<b>${esc(it.pat)}</b> · ${esc(it.desc)} ${esc(it.modelo||'')} <span class="mut small">NS ${esc(it.ns||'—')} · atual: ${esc(it.nome||'—')}${it.setor&&it.setor!==it.nome?' ('+esc(it.setor)+')':''}</span>`}
+function addPats(raw,list,def,all){const ids=String(raw).split(/[\s,;]+/).filter(Boolean);const bad=[],dup=[];
+for(const id of ids){const it=EQ.get(id);if(!it){bad.push(id);continue}if(all.includes(id)){dup.push(id);continue}list.push({pat:id,para:{...def}});all.push(id)}
+if(bad.length)toast('Não encontrado: '+bad.join(', '));else if(dup.length)toast('Já está na lista: '+dup.join(', '));return ids.length-bad.length-dup.length}
+
+/* ---------- devoluções ---------- */
+function renderDevForm(){const f=$('#devForm'),d=S.dev;guard(f,()=>{f.innerHTML=`${pessoa('dev.p',d.p,'Quem está devolvendo')}
+<div style="margin-top:14px"><label>Novo responsável padrão para os itens devolvidos</label>${pessoa('dev.def',d.def)}</div>
+<div class="row" style="margin-top:14px"><div><label for="devPat">Patrimônio</label><input id="devPat" list="dlPat" placeholder="Ex.: 870403" autocomplete="off"></div><div class="nf"><button class="sec" data-act="dev-add">Adicionar</button></div></div>
+<div class="lines">${d.itens.length?d.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div class="box" style="padding:12px;display:grid;gap:8px"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="dev-del" data-i="${i}" aria-label="Remover">×</button></div><div><label>Novo responsável</label>${pessoa('dev.itens.'+i+'.para',x.para)}</div></div>`}).join(''):'<div class="empty">Nenhum bem adicionado.</div>'}</div>
+<div><label for="devObs">Observação</label><input id="devObs" data-k="dev.obs" value="${esc(d.obs)}" placeholder="Ex.: equipamento com tela trincada"></div>
+<div class="row" style="margin-top:14px;justify-content:space-between"><span class="nf mut">${d.itens.length} bem(ns)</span><div class="nf"><button class="ok" data-act="dev-save" ${d.itens.length?'':'disabled'}>Registrar devolução</button></div></div>`})}
+function renderDevList(){const L=$('#devList');L.innerHTML=DEV.length?DEV.map(d=>`<article class="card" style="--c:var(--green)"><div class="top"><div><h3>${esc(d.numero)} · ${esc(d.devolvente?.nome)}</h3><div class="mut small">${fmt(d.criadaEm)} · recebido por ${esc(d.recebidoPor||'—')} · ${d.itens.length} bem(ns)</div></div><button class="sec" data-act="dev-pdf" data-id="${d.id}">Termo de devolução (PDF)</button></div><p class="small" style="margin:8px 0 0">${d.itens.map(x=>esc(x.pat)+' '+esc(x.desc)).join(' · ')}</p></article>`).join(''):'<div class="empty">Nenhuma devolução registrada.</div>'}
+async function devSave(){const d=S.dev;if(!d.p.nome.trim())return toast('Informe quem está devolvendo');if(d.itens.some(x=>!x.para?.nome?.trim()))return toast('Informe o novo responsável de todos os itens');
+try{const reg=await moverVarios(d.itens.map(x=>({pat:x.pat,para:{nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()}})),'Devolução',null);
+const rec={numero:numero('D'),criadaEm:Date.now(),devolvente:clone(d.p),recebidoPor:me.nome,obs:d.obs.trim(),itens:reg.map(r=>{const it=EQ.get(r.pat)||{};return {pat:r.pat,desc:r.desc,modelo:r.modelo,ns:it.ns||'',estado:it.estado||'',respAnterior:r.de,novoResp:r.para}})};
+const ref=await db.collection('devolucoes').add(rec);S.dev={p:{nome:'',siape:'',setor:''},def:{...ESTOQUE},obs:'',itens:[]};renderDevForm();toast('Devolução '+rec.numero+' registrada');
+setTimeout(()=>{const id=ref?.id;if(id)pdfDev({...rec,id})},300)}catch(e){toast('Erro ao registrar: '+(e.code||e.message))}}
+
+/* ---------- envios ---------- */
+function renderEnvForm(){const f=$('#envForm'),e=S.env;guard(f,()=>{const n=e.caixas.reduce((a,c)=>a+c.itens.length,0);
+f.innerHTML=`${pessoa('env.p',e.p,'Destinatário (novo responsável padrão)')}
+<div class="row" style="margin-top:10px"><div><label for="envLoc">Destino / endereço</label><input id="envLoc" data-k="env.local" value="${esc(e.local)}" placeholder="Ex.: Agência Lagarto/SE"></div><div><label for="envObs">Observação</label><input id="envObs" data-k="env.obs" value="${esc(e.obs)}"></div></div>
+${e.caixas.map((c,b)=>`<div class="caixa"><div class="row" style="justify-content:space-between;align-items:center"><h3 class="nf">Caixa ${b+1}</h3><span class="nf mut small">${c.itens.length} bem(ns)</span>${e.caixas.length>1?`<div class="nf"><button class="x" data-act="env-delbox" data-b="${b}" aria-label="Remover caixa">×</button></div>`:''}</div>
+<div class="row" style="margin-top:8px"><div><input id="envPat${b}" list="dlPat" placeholder="Patrimônio para a caixa ${b+1}" aria-label="Patrimônio caixa ${b+1}" autocomplete="off"></div><div class="nf"><button class="sec" data-act="env-add" data-b="${b}">Adicionar</button></div></div>
+<div class="lines">${c.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div style="display:grid;gap:6px;padding:8px 0;border-top:1px dashed var(--line)"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="env-del" data-b="${b}" data-i="${i}" aria-label="Remover">×</button></div>${pessoa(`env.caixas.${b}.itens.${i}.para`,x.para)}</div>`}).join('')}</div></div>`).join('')}
+<div class="row" style="margin-top:14px;justify-content:space-between"><div class="nf"><button class="sec" data-act="env-addbox">+ Nova caixa</button></div><div class="nf"><button data-act="env-save" ${n?'':'disabled'}>Registrar envio (${n})</button></div></div>`})}
+function renderEnvList(){const L=$('#envList');L.innerHTML=ENV.length?ENV.map(e=>`<article class="card" style="--c:var(--red)"><div class="top"><div><h3>${esc(e.numero)} · ${esc(e.destinatario?.nome)}</h3><div class="mut small">${fmt(e.criadoEm)} · ${esc(e.local||e.destinatario?.setor||'')} · ${e.caixas.length} caixa(s) · ${e.caixas.reduce((a,c)=>a+c.itens.length,0)} bem(ns)</div></div><div class="row nf"><div class="nf"><button class="sec" data-act="env-labels" data-id="${e.id}">Etiquetas (PDF)</button></div><div class="nf"><button class="sec" data-act="env-report" data-id="${e.id}">Relatório (PDF)</button></div></div></div>
+<p class="small" style="margin:8px 0 0">${e.caixas.map(c=>`<b>Caixa ${c.n}:</b> ${c.itens.map(x=>esc(x.pat)).join(', ')}`).join(' &nbsp; ')}</p></article>`).join(''):'<div class="empty">Nenhum envio registrado.</div>'}
+async function envSave(){const e=S.env;if(!e.p.nome.trim())return toast('Informe o destinatário');const cx=e.caixas.filter(c=>c.itens.length);if(cx.some(c=>c.itens.some(x=>!x.para?.nome?.trim())))return toast('Informe o novo responsável de todos os itens');
+const ref0=numero('E');
+try{const flat=cx.flatMap(c=>c.itens.map(x=>({pat:x.pat,para:{nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()}})));
+const reg=await moverVarios(flat,'Envio',ref0);const byPat=Object.fromEntries(reg.map(r=>[r.pat,r]));
+const rec={numero:ref0,criadoEm:Date.now(),destinatario:clone(e.p),local:e.local.trim(),obs:e.obs.trim(),por:me.nome,caixas:cx.map((c,i)=>({n:i+1,itens:c.itens.map(x=>{const r=byPat[x.pat],it=EQ.get(x.pat)||{};return {pat:x.pat,desc:r.desc,modelo:r.modelo,ns:it.ns||'',respAnterior:r.de,novoResp:r.para}})}))};
+await db.collection('envios').add(rec);S.env={p:{nome:'',siape:'',setor:''},local:'',obs:'',caixas:[{itens:[]}]};renderEnvForm();toast('Envio '+rec.numero+' registrado. Gere as etiquetas na lista abaixo.')}catch(er){toast('Erro ao registrar: '+(er.code||er.message))}}
+
+/* ---------- inventário ---------- */
+function invFiltered(){const q=norm($('#fq').value),d=$('#fd').value,e=$('#fe').value;return [...EQ.values()].filter(x=>(!d||x.desc===d)&&(!e||isEst(x))&&(!q||norm([x.pat,x.ns,x.modelo,x.nome,x.setor,x.siape,x.imei1].join(' ')).includes(q))).sort((a,b)=>String(b.pat).localeCompare(String(a.pat),undefined,{numeric:true}))}
+function renderInv(){const fd=$('#fd'),cur=fd.value;fd.innerHTML='<option value="">Todas</option>'+tipos().map(t=>`<option>${esc(t)}</option>`).join('');fd.value=cur;
+$('#invTools').innerHTML=`<div class="nf"><button class="sec" data-act="inv-export">Baixar planilha atualizada</button></div>${SSI?'<div class="nf"><button class="sec" data-act="inv-import">Importar planilha</button></div>':''}`;
+const l=invFiltered();$('#invCount').textContent=ready.inv?`${l.length.toLocaleString('pt-BR')} bem(ns)`:'Carregando inventário…';
+$('#invBody').innerHTML=l.slice(0,S.invN).map(x=>`<tr><td><b>${esc(x.pat)}</b></td><td>${esc(x.desc)}</td><td>${esc(x.modelo)}</td><td>${esc(x.ns)}</td><td>${esc(x.estado)}</td><td>${isEst(x)?'<span class="tag">Estoque SSI</span>':esc(x.nome)}</td><td>${esc(x.setor)}</td></tr>`).join('');$('#invMore').hidden=l.length<=S.invN}
+async function invExport(){try{await load(LIB.xlsx);const X=window.XLSX;const rows=[...EQ.values()].sort((a,b)=>String(b.pat).localeCompare(String(a.pat),undefined,{numeric:true})).map(x=>COLS.map(([k])=>{const v=x[k]??'';return ['pat','siape','valor','win'].includes(k)&&v!==''&&!isNaN(+v)?+v:v}));
+const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([COLS.map(c=>c[1]),...rows]),'SES-SE');
+X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Data','Origem','Referência','Patrimônio','Descrição','De','Para','Por','Situação','Transferido em','Transferido por'],...HIS.flatMap(h=>h.movs.map(m=>[fmt(h.em),h.origem,h.ref||'',m.pat,m.desc,pessoaTxt(m.de),pessoaTxt(m.para),h.por||'',m.transf?'Transferido':'Pendente',m.transf?fmt(m.transf.em):'',m.transf?.por||'']))]),'Histórico');
+const out=X.write(wb,{type:'array',bookType:'xlsx'});await save('Gerenciamento atualizado.xlsx',new Blob([out]))}catch(e){if(e.code!=='declined')toast('Não foi possível gerar a planilha')}}
+const HMAP={pat:/^(patrimonio|tombo|id)/,desc:/^descri/,modelo:/^modelo/,win:/^windows/,ns:/^(ns|n\.?\s*s|serie|numero de serie|serial)/,imei1:/^imei\s*1/,imei2:/^imei\s*2/,siape:/^siape/,nome:/^(nome|responsavel)/,setor:/^setor/,dataAq:/^data/,estado:/^estado/,defeito:/^defeito/,local:/^locali/,valor:/^valor/};
+async function invImport(file){try{await load(LIB.xlsx);const X=window.XLSX;const wb=X.read(await file.arrayBuffer(),{cellDates:true});
+let sh=wb.SheetNames.includes('SES-SE')?'SES-SE':wb.SheetNames.find(n=>{const r=X.utils.sheet_to_json(wb.Sheets[n],{header:1,range:0})[0]||[];return r.some(c=>/patrim/i.test(norm(c)))});
+if(!sh)return toast('Não achei uma aba com a coluna Patrimônio');
+const aoa=X.utils.sheet_to_json(wb.Sheets[sh],{header:1,raw:true,defval:''});const head=aoa[0].map(h=>norm(String(h).replace(/\n/g,' ')));const idx={};
+for(const k in HMAP){const i=head.findIndex(h=>HMAP[k].test(h));if(i>=0&&!(k==='nome'&&Object.values(idx).includes(i)))idx[k]=i}
+if(idx.pat==null||idx.desc==null)return toast('A aba '+sh+' precisa das colunas Patrimônio e Descrição');
+const sv=v=>v instanceof Date?fmtD(v):String(v??'').trim();const B={};let n=0;
+for(const r of aoa.slice(1)){const pat=sv(r[idx.pat]);if(!pat)continue;const it={};for(const k in idx){const v=sv(r[idx[k]]);if(v!==''||['pat','desc','nome','siape','setor'].includes(k))it[k]=v}it.pat=pat;(B[bk(pat)]??={})[pkey(pat)]=it;n++}
+let serv=null;const ss=wb.SheetNames.find(x=>/servidor/i.test(x));if(ss){const a=X.utils.sheet_to_json(wb.Sheets[ss],{header:1,defval:''});const h=a[0].map(norm);const ni=h.findIndex(x=>x.startsWith('nome')),si=h.findIndex(x=>x.startsWith('siape')),li=h.findIndex(x=>x.startsWith('lota')),ti=h.findIndex(x=>x.startsWith('situa'));if(ni>=0)serv=a.slice(1).filter(r=>r[ni]).map(r=>({nome:sv(r[ni]),siape:sv(r[si]),lotacao:sv(r[li]),situacao:sv(r[ti])}))}
+if(!await ask(`Substituir o inventário atual por ${n} bens da aba "${sh}"${serv?` e a lista de ${serv.length} servidores`:''}? Os responsáveis passam a ser os da planilha. O histórico é mantido.`))return;
+$('#load').style.display='block';let k=0;for(let i=0;i<16;i++){const b='b'+String(i).padStart(2,'0');$('#load').textContent=`Importando… ${Math.round(k/16*100)}%`;await db.doc('inventario/'+b).set({items:B[b]||{}});k++}
+if(serv)await db.doc('config/servidores').set({lista:serv});$('#load').style.display='none';toast(n+' bens importados')}catch(e){$('#load').style.display='none';toast('Falha ao importar: '+(e.code||e.message))}}
+
+/* ---------- histórico ---------- */
+const penRows=()=>HIS.flatMap(h=>h.movs.map((m,i)=>({h,m,k:h.id+':'+i}))).filter(({m})=>!m.transf);
+function renderPen(){const q=norm($('#pq').value);const rows=penRows().filter(({h,m})=>!q||norm([m.pat,m.de?.nome,m.para?.nome,h.ref,h.por,h.origem].join(' ')).includes(q));
+for(const k of [...S.penSel])if(!rows.some(r=>r.k===k)&&!penRows().some(r=>r.k===k))S.penSel.delete(k);
+$('#penBody').innerHTML=rows.length?rows.map(({h,m,k})=>`<tr><td><input type="checkbox" class="penC" data-key="${esc(k)}" ${S.penSel.has(k)?'checked':''} aria-label="Selecionar ${esc(m.pat)}" style="width:22px;min-height:22px"></td><td>${fmt(h.em)}</td><td>${esc(h.origem)}${h.ref?' <span class="mut small">'+esc(h.ref)+'</span>':''}</td><td><b>${esc(m.pat)}</b></td><td>${esc(m.desc)}</td><td>${esc(m.de?.nome)}</td><td>${esc(m.para?.nome)}</td><td>${esc(h.por)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut">Nada pendente de transferência.</td></tr>';
+const all=$('#penAll');all.checked=rows.length>0&&rows.every(r=>S.penSel.has(r.k));all.indeterminate=!all.checked&&rows.some(r=>S.penSel.has(r.k));penBtnUpd()}
+function penBtnUpd(){const n=S.penSel.size,b=$('#penBtn');b.disabled=!n;b.textContent=n?`Marcar ${n} como transferido${n>1?'s':''}`:'Marcar como transferido'}
+async function penMark(){const by={};for(const k of S.penSel){const [id,i]=k.split(':');(by[id]??=[]).push(+i)}const n=S.penSel.size;
+if(!await ask(`Confirmar a transferência de ${n} bem(ns)? Eles saem de Pendentes e vão para o Histórico.`))return;
+try{for(const id in by){const h=HIS.find(x=>x.id===id);if(!h)continue;const movs=clone(h.movs);by[id].forEach(i=>{if(movs[i])movs[i].transf={em:Date.now(),por:me.nome}});await db.doc('historico/'+id).update({movs})}
+S.penSel.clear();toast(n+' bem(ns) marcados como transferidos');renderPen()}catch(e){toast('Erro ao marcar: '+(e.code||e.message))}}
+function renderHis(){const q=norm($('#hq').value);const rows=HIS.flatMap(h=>h.movs.map(m=>({h,m}))).filter(({m})=>m.transf).filter(({h,m})=>!q||norm([m.pat,m.de?.nome,m.para?.nome,h.ref,h.por].join(' ')).includes(q)).slice(0,400);
+$('#hisBody').innerHTML=rows.length?rows.map(({h,m})=>`<tr><td>${fmt(h.em)}</td><td>${esc(h.origem)}${h.ref?' <span class="mut small">'+esc(h.ref)+'</span>':''}</td><td><b>${esc(m.pat)}</b></td><td>${esc(m.desc)}</td><td>${esc(m.de?.nome)}</td><td>${esc(m.para?.nome)}</td><td>${esc(h.por)}</td><td>${fmt(m.transf.em)}<div class="mut small">${esc(m.transf.por||'')}</div></td></tr>`).join(''):'<tr><td colspan="8" class="mut">Nenhuma transferência concluída ainda.</td></tr>'}
+
+/* ---------- PDFs ---------- */
+async function save(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function pdfHead(doc,titulo,linhas){doc.setFillColor(10,92,255);doc.rect(0,0,210,22,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(titulo,14,14);doc.setTextColor(20);doc.setFontSize(10);doc.setFont('helvetica','normal');let y=32;for(const l of linhas){doc.text(doc.splitTextToSize(l,182),14,y);y+=6*doc.splitTextToSize(l,182).length}return y+2}
+function assin(doc,y,a,b){if(y>250){doc.addPage();y=30}y+=24;doc.line(14,y,94,y);doc.line(116,y,196,y);doc.setFontSize(9);doc.text(a,14,y+5);doc.text(b,116,y+5)}
+async function pdfDev(d){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+let y=pdfHead(doc,'Termo de devolução de equipamentos',[`Nº ${d.numero} · ${fmt(d.criadaEm)}`,`Devolvido por: ${pessoaTxt(d.devolvente)}`,`Recebido por: ${d.recebidoPor||'SSI'}`,`Declaro que devolvi os bens relacionados abaixo, que passam à responsabilidade indicada em cada linha.`]);
+doc.autoTable({startY:y,head:[['Patrimônio','Descrição','Modelo','NS','Estado','Novo responsável']],body:d.itens.map(x=>[x.pat,x.desc,x.modelo,x.ns,x.estado,pessoaTxt(x.novoResp)]),styles:{fontSize:9},headStyles:{fillColor:[0,160,90]}});
+y=doc.lastAutoTable.finalY+6;doc.setFontSize(10);doc.text(`Total: ${d.itens.length} bem(ns)`,14,y);if(d.obs){y+=6;doc.text(doc.splitTextToSize('Observação: '+d.obs,182),14,y)}
+assin(doc,y,'Quem devolveu: '+(d.devolvente?.nome||''),'Recebido por (SSI): '+(d.recebidoPor||''));
+await save(`Termo de devolucao ${d.numero}.pdf`,doc.output('blob'))}catch(e){if(!e.code)toast('Não foi possível gerar o PDF')}}
+async function pdfEntrega(s){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const its=s.itens.flatMap(i=>i.atend.filter(Boolean).map(a=>({...a,desc:i.desc})));
+let y=pdfHead(doc,'Termo de entrega de equipamentos',[`Pedido ${s.numero} · solicitado em ${fmt(s.criadaEm)}`,`Solicitante: ${pessoaTxt(s.solic)}`,`Declaro que recebi os bens relacionados abaixo e assumo a responsabilidade indicada.`]);
+doc.autoTable({startY:y,head:[['Patrimônio','Descrição','Modelo','NS','Responsável','Entregue em']],body:its.map(a=>{const it=EQ.get(String(a.pat))||{};return [a.pat,a.desc,it.modelo||'',it.ns||'',pessoaTxt(a.para),fmt(a.em)]}),styles:{fontSize:9},headStyles:{fillColor:[10,92,255]}});
+assin(doc,doc.lastAutoTable.finalY+4,'Recebido por: '+(s.solic?.nome||''),'Entregue por (SSI): '+(s.resposta?.por||''));await save(`Termo de entrega ${s.numero}.pdf`,doc.output('blob'))}catch(e){if(!e.code)toast('Não foi possível gerar o PDF')}}
+async function pdfEnvio(e){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const n=e.caixas.reduce((a,c)=>a+c.itens.length,0);
+let y=pdfHead(doc,'Relatório de envio de equipamentos',[`Nº ${e.numero} · ${fmt(e.criadoEm)} · expedido por ${e.por||'SSI'}`,`Destinatário: ${pessoaTxt(e.destinatario)}`,e.local?`Destino: ${e.local}`:'',`${e.caixas.length} caixa(s) · ${n} bem(ns)`].filter(Boolean));
+doc.autoTable({startY:y,head:[['Caixa','Patrimônio','Descrição','Modelo','NS','Novo responsável']],body:e.caixas.flatMap(c=>c.itens.map(x=>[c.n,x.pat,x.desc,x.modelo,x.ns,pessoaTxt(x.novoResp)])),styles:{fontSize:9},headStyles:{fillColor:[230,38,31]}});
+y=doc.lastAutoTable.finalY+6;doc.setFontSize(10);doc.text(e.caixas.map(c=>`Caixa ${c.n}: ${c.itens.length}`).join('   '),14,y);if(e.obs){y+=6;doc.text(doc.splitTextToSize('Observação: '+e.obs,182),14,y)}
+assin(doc,y,'Expedido por: '+(e.por||''),'Recebido por: '+(e.destinatario?.nome||''));await save(`Relatorio de envio ${e.numero}.pdf`,doc.output('blob'))}catch(er){if(!er.code)toast('Não foi possível gerar o PDF')}}
+async function pdfEtiquetas(e){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a6',orientation:'landscape'});const W=148,H=105;
+e.caixas.forEach((c,ci)=>{if(ci)doc.addPage();doc.setLineWidth(.8);doc.rect(4,4,W-8,H-8);doc.setFont('helvetica','bold');doc.setFontSize(26);doc.text(`CAIXA ${c.n}/${e.caixas.length}`,9,17);
+doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(`Envio ${e.numero} · ${fmtD(e.criadoEm)}`,W-9,12,{align:'right'});doc.text(`${c.itens.length} bem(ns)`,W-9,17,{align:'right'});
+doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize('Para: '+(e.destinatario?.nome||''),W-18),9,26);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(doc.splitTextToSize([e.destinatario?.setor,e.local].filter(Boolean).join(' · '),W-18),9,31);
+doc.line(9,35,W-9,35);const ids=c.itens.map(x=>String(x.pat));const cols=ids.length>24?4:3,rowsN=Math.ceil(ids.length/cols),fs=Math.max(8,Math.min(22,Math.floor(56/Math.max(rowsN,1)*2.4)));doc.setFont('courier','bold');doc.setFontSize(fs);const lh=fs*.42,cw=(W-18)/cols;
+ids.forEach((id,i)=>{const r=i%rowsN,col=Math.floor(i/rowsN);doc.text(id,9+col*cw,42+r*lh+lh*.5)})});
+await save(`Etiquetas ${e.numero}.pdf`,doc.output('blob'))}catch(er){if(!er.code)toast('Não foi possível gerar o PDF')}}
+
+/* ---------- eventos ---------- */
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset?.k;if(!k)return;let v=t.value;if(t.type==='number')v=Math.max(1,parseInt(v||'1',10)||1);
+if(k.startsWith('attObs.')){(S.attObs??={})[k.slice(7)]=v;return}setPath(S,k,v);
+if(t.classList.contains('pn')){const f=servFind(v);if(f){const base=k.slice(0,-5),box=t.closest('.pessoa');setPath(S,base+'.siape',f.siape);setPath(S,base+'.setor',f.setor);setPath(S,base+'.nome',f.nome);box.querySelector(`[data-k="${base}.siape"]`).value=f.siape;box.querySelector(`[data-k="${base}.setor"]`).value=f.setor;
+ if(k==='env.p.nome')S.env.caixas.forEach(c=>c.itens.forEach(x=>{if(!x.para.nome)x.para={...f}}))}}});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const t=ev.target;if(t.id==='devPat'){ev.preventDefault();act('dev-add',{})}else if(t.id?.startsWith('envPat')){ev.preventDefault();act('env-add',{b:t.id.slice(6)})}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;act(b.dataset.act,b.dataset,b)});
+async function act(a,d,btn){if(a!=='tab'&&document.activeElement?.blur)document.activeElement.blur();const allPats=()=>[...S.dev.itens.map(x=>x.pat)],envPats=()=>S.env.caixas.flatMap(c=>c.itens.map(x=>x.pat));
+const busy=async fn=>{if(btn)btn.disabled=true;try{await fn()}finally{if(btn&&btn.isConnected)btn.disabled=false}};
+switch(a){
+case 'tab':showTab(d.v);break;
+case 'sol-add':S.sol.itens.push({desc:'',qtd:1});renderSolForm();break;
+case 'sol-del':S.sol.itens.splice(+d.i,1);renderSolForm();break;
+case 'sol-send':await busy(solSend);break;
+case 'ped-f':S.pedF=d.v;renderPed();break;
+case 'att-open':attOpen(d.id);break;
+case 'att-close':delete S.att[d.id];renderPed();break;
+case 'att-save':await busy(()=>attSave(d.id));break;
+case 'att-refuse':await busy(()=>attRefuse(d.id));break;
+case 'sol-pdf':await busy(()=>pdfEntrega(SOL.find(x=>x.id===d.id)));break;
+case 'dev-add':{const i=$('#devPat');if(addPats(i.value,S.dev.itens,S.dev.def,allPats())){renderDevForm();$('#devPat')?.focus()}else i.select();break}
+case 'dev-del':S.dev.itens.splice(+d.i,1);renderDevForm();break;
+case 'dev-save':await busy(devSave);break;
+case 'dev-pdf':await busy(()=>pdfDev(DEV.find(x=>x.id===d.id)));break;
+case 'env-addbox':S.env.caixas.push({itens:[]});renderEnvForm();$('#envPat'+(S.env.caixas.length-1))?.focus();break;
+case 'env-delbox':if(!S.env.caixas[+d.b].itens.length||await ask('Remover a caixa '+(+d.b+1)+' e seus itens?')){S.env.caixas.splice(+d.b,1);renderEnvForm()}break;
+case 'env-add':{const i=$('#envPat'+d.b);const def=S.env.p.nome?{...S.env.p}:{nome:'',siape:'',setor:''};if(addPats(i.value,S.env.caixas[+d.b].itens,def,envPats())){renderEnvForm();$('#envPat'+d.b)?.focus()}else i.select();break}
+case 'env-del':S.env.caixas[+d.b].itens.splice(+d.i,1);renderEnvForm();break;
+case 'env-save':await busy(envSave);break;
+case 'env-labels':await busy(()=>pdfEtiquetas(ENV.find(x=>x.id===d.id)));break;
+case 'env-report':await busy(()=>pdfEnvio(ENV.find(x=>x.id===d.id)));break;
+case 'pen-mark':await busy(penMark);break;
+case 'login':if(me.uid){if(await ask('Sair da conta '+me.nome+'?'))await firebase.auth().signOut()}else{$('#lErr').textContent='';$('#dlgLogin').showModal()}break;
+case 'inv-more':S.invN+=200;renderInv();break;
+case 'inv-export':await busy(invExport);break;
+case 'inv-import':$('#fileImp').click();break}}
+$('#fileImp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)invImport(f)});
+['fq','fd','fe'].forEach(i=>$('#'+i).addEventListener('input',()=>{S.invN=100;renderInv()}));
+$('#hq').addEventListener('input',renderHis);$('#pq').addEventListener('input',renderPen);
+$('#penBody').addEventListener('change',e=>{const c=e.target.closest('.penC');if(!c)return;c.checked?S.penSel.add(c.dataset.key):S.penSel.delete(c.dataset.key);renderPen()});
+$('#penAll').addEventListener('change',e=>{const q=norm($('#pq').value);penRows().filter(({h,m})=>!q||norm([m.pat,m.de?.nome,m.para?.nome,h.ref,h.por,h.origem].join(' ')).includes(q)).forEach(r=>e.target.checked?S.penSel.add(r.k):S.penSel.delete(r.k));renderPen()});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(document.getElementById('p-'+t)&&t!==S.tab)showTab(t)});
+
+/* ---------- dados ---------- */
+function onData(which){optCache.clear();
+if(which==='inv'||which==='serv'){$('#dlServ').innerHTML=[`<option value="${esc(ESTOQUE.nome)}">`,...SERV.map(s=>`<option value="${esc(s.nome)}">${esc(s.lotacao)}</option>`)].join('');}
+if(which==='inv'){$('#dlPat').innerHTML=[...EQ.values()].map(x=>`<option value="${esc(x.pat)}">${esc(x.desc)} ${esc(x.modelo||'')} · ${esc(x.nome||'')}</option>`).join('');let e=0;for(const x of EQ.values())if(isEst(x))e++;$('#kEst').textContent=e.toLocaleString('pt-BR');$('#kTot').textContent=EQ.size.toLocaleString('pt-BR')}
+{const n=penRows().length;$('#tPen').textContent=n||'';$('#tPen').hidden=!n}$('#kPen').textContent=SOL.filter(s=>s.status==='pendente'||s.status==='parcial').length;
+if(which==='inv'&&SSI&&ready.inv)pubTipos();
+renderTab()}
+function sub(q,cb,name){let t=setTimeout(()=>{const l=$('#load');l.style.display='block';l.textContent='Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.'},10000);
+q.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);$('#load').style.display='none'}cb(s);onData(name)},e=>{clearTimeout(t);const l=$('#load');l.style.display='block';l.textContent=e.code==='permission-denied'?'Sem permissão para ler estes dados. Confira se o seu e-mail está cadastrado na coleção ssi.':'Não foi possível carregar os dados ('+(e.code||e.message)+').'})}
+let pubLast='';async function pubTipos(){const t=tiposInfo(),s=JSON.stringify(Object.keys(t).sort().map(k=>[k,t[k].total,t[k].estoque]));if(s===pubLast||s===JSON.stringify(Object.keys(PUB||{}).sort().map(k=>[k,PUB[k].total,PUB[k].estoque])))return;pubLast=s;try{await db.doc('publico/tipos').set({tipos:t,em:Date.now()})}catch(e){pubLast=''}}
+let MINE=[],MYDOCS={};const LS='pedidosEquip.meus';
+try{MINE=JSON.parse(localStorage.getItem(LS)||'[]')}catch{}
+function addMine(id){MINE=[id,...MINE.filter(x=>x!==id)].slice(0,30);try{localStorage.setItem(LS,JSON.stringify(MINE))}catch{}if(!SSI)watchMine(id)}
+function watchMine(id){db.doc('solicitacoes/'+id).onSnapshot(s=>{if(s.exists)MYDOCS[id]={id,...s.data()};else{MINE=MINE.filter(x=>x!==id);delete MYDOCS[id]}renderTab()},()=>{})}
+
+async function start(){
+try{const d=JSON.parse(localStorage.getItem('pedidosEquip.rascunho')||'null');if(d)for(const k of ['sol','dev','env'])if(d[k])S[k]=d[k]}catch{}
+addEventListener('pagehide',()=>{try{localStorage.setItem('pedidosEquip.rascunho',JSON.stringify({sol:S.sol,dev:S.dev,env:S.env}))}catch{}});
+const h=location.hash.slice(1);if(document.getElementById('p-'+h))S.tab=h;showTab(S.tab);
+const cfg=window.FIREBASE_CONFIG;if(!window.firebase||!cfg||!cfg.apiKey||/COLE/.test(cfg.apiKey)){$('#load').style.display='block';$('#load').textContent='Falta configurar o Firebase: preencha o arquivo config.js (veja o LEIAME).';return}
+firebase.initializeApp(cfg);db=firebase.firestore();const auth=firebase.auth();
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Entrando…';try{await auth.signInWithEmailAndPassword($('#lEmail').value.trim(),$('#lSenha').value)}catch(er){$('#lErr').textContent=/invalid|wrong|not-found|credential/.test(er.code)?'E-mail ou senha incorretos.':er.code==='auth/too-many-requests'?'Muitas tentativas. Aguarde alguns minutos.':'Não foi possível entrar ('+er.code+').'}});
+$('#lCancel').onclick=()=>$('#dlgLogin').close();
+$('#lReset').onclick=async()=>{const m=$('#lEmail').value.trim();if(!m){$('#lErr').textContent='Digite o e-mail primeiro.';return}try{await auth.sendPasswordResetEmail(m);$('#lErr').textContent='Se o e-mail estiver cadastrado, um link para criar nova senha foi enviado.'}catch{$('#lErr').textContent='Não foi possível enviar o e-mail.'}};
+let first=true;auth.onAuthStateChanged(async u=>{if(!first){location.reload();return}first=false;
+if(u){me.uid=u.uid;me.nome=u.displayName||u.email;try{SSI=(await db.doc('ssi/'+u.email.toLowerCase()).get()).exists}catch{SSI=false}}
+document.querySelectorAll('[data-ssi]').forEach(b=>b.hidden=!SSI);$('#tabPed').textContent=SSI?'Solicitações':'Meus pedidos';
+$('#who').textContent=u?(me.nome+(SSI?' · equipe SSI':' · sem acesso SSI')):'';$('#btnLogin').textContent=u?'Sair':'Entrar (SSI)';
+if(u&&!SSI)toast('Este e-mail não está cadastrado como equipe SSI.');
+if(!SSI&&!['solicitar','pedidos'].includes(S.tab))showTab('solicitar');
+if(!SSI){db.doc('publico/tipos').onSnapshot(s=>{PUB=s.data()?.tipos||{};renderTab()},()=>{});MINE.forEach(watchMine);if(S.tab==='pedidos')renderPed();return}
+S.pedF='abertas';
+sub(db.collection('inventario'),s=>{EQ.clear();for(const doc of s.docs){const it=doc.data()?.items||{};for(const k in it){const x=it[k];if(x?.pat!=null)EQ.set(String(x.pat),x)}}ready.inv=true},'inv');
+db.doc('publico/tipos').get().then(s=>{PUB=s.data()?.tipos||{};if(ready.inv)pubTipos()}).catch(()=>{});
+sub(db.collection('config'),s=>{const v=s.docs.find(x=>x.id==='servidores');SERV=(v?.data()?.lista||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome))},'serv');
+sub(db.collection('solicitacoes').orderBy('criadaEm','desc').limit(500),s=>{SOL=s.docs.map(x=>({id:x.id,...x.data()}))},'sol');
+sub(db.collection('devolucoes').orderBy('criadaEm','desc').limit(200),s=>{DEV=s.docs.map(x=>({id:x.id,...x.data()}))},'dev');
+sub(db.collection('envios').orderBy('criadoEm','desc').limit(200),s=>{ENV=s.docs.map(x=>({id:x.id,...x.data()}))},'env');
+sub(db.collection('historico').orderBy('em','desc').limit(500),s=>{HIS=s.docs.map(x=>({id:x.id,...x.data()}))},'his');
+setTimeout(()=>{loadPdf().catch(()=>{});load(LIB.xlsx).catch(()=>{})},3000)})}
+start();
+}
+</script>
+</body>
+</html>
