@@ -337,7 +337,7 @@ if(idx.pat==null||idx.desc==null)return toast('A aba '+sh+' precisa das colunas 
 const sv=v=>v instanceof Date?fmtD(v):String(v??'').trim();const B={};let n=0;
 for(const r of aoa.slice(1)){const pat=sv(r[idx.pat]);if(!pat)continue;const it={};for(const k in idx){const v=sv(r[idx[k]]);if(v!==''||['pat','desc','nome','siape','setor'].includes(k))it[k]=v}it.pat=pat;(B[bk(pat)]??={})[pkey(pat)]=it;n++}
 let serv=null;const ss=wb.SheetNames.find(x=>/servidor/i.test(x));if(ss){const a=X.utils.sheet_to_json(wb.Sheets[ss],{header:1,defval:''});const h=a[0].map(norm);const ni=h.findIndex(x=>x.startsWith('nome')),si=h.findIndex(x=>x.startsWith('siape')),li=h.findIndex(x=>x.startsWith('lota')),ti=h.findIndex(x=>x.startsWith('situa'));if(ni>=0)serv=a.slice(1).filter(r=>r[ni]).map(r=>({nome:sv(r[ni]),siape:sv(r[si]),lotacao:sv(r[li]),situacao:sv(r[ti])}))}
-if(!await ask(`Substituir o inventário atual por ${n} bens da aba "${sh}"${serv?`}? Os responsáveis passam a ser os da planilha. O histórico é mantido.`))return;
+if(!await ask(`Substituir o inventário atual por ${n} bens da aba "${sh}"${serv?`:''}? Os responsáveis passam a ser os da planilha. O histórico é mantido.`))return;
 $('#load').style.display='block';let k=0;for(let i=0;i<16;i++){const b='b'+String(i).padStart(2,'0');$('#load').textContent=`Importando… ${Math.round(k/16*100)}%`;await db.doc('inventario/'+b).set({items:B[b]||{}});k++}
 if(serv)await db.doc('config/servidores').set({lista:serv});$('#load').style.display='none';toast(n+' bens importados')}catch(e){$('#load').style.display='none';toast('Falha ao importar: '+(e.code||e.message))}}
 
