@@ -128,8 +128,8 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section class="pane" id="p-pendentes">
-  <div class="head"><h2>Pendentes de transferência</h2><div class="row nf"><div style="min-width:220px"><input id="pq" placeholder="Filtrar por patrimônio, nome ou nº" aria-label="Filtrar pendentes"></div><div class="nf"><button class="ok" data-act="pen-mark" id="penBtn" disabled>Marcar como transferido</button></div></div></div>
-  <p class="mut small" style="margin:-6px 0 12px">Bens que já mudaram de responsável no site e aguardam a transferência formal. Marque um ou vários e confirme; eles passam para o Histórico.</p>
+  <div class="head"><h2>Pendentes de transferência</h2><div class="row nf"><div style="min-width:220px"><input id="pq" placeholder="Filtrar por patrimônio, nome ou nº" aria-label="Filtrar pendentes"></div><div class="nf"><button class="sec" data-act="pen-pdf" id="penPdf" disabled>Relatório (PDF)</button></div><div class="nf"><button class="ok" data-act="pen-mark" id="penBtn" disabled>Marcar como transferido</button></div></div></div>
+  <p class="mut small" style="margin:-6px 0 12px">Bens que já mudaram de responsável no site e aguardam a transferência formal. Marque um ou vários para gerar o relatório em PDF ou para confirmar a transferência; os transferidos passam para o Histórico.</p>
   <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="penAll" aria-label="Selecionar todos" style="width:22px;min-height:22px"></th><th>Data</th><th>Origem</th><th>Patrimônio</th><th>Descrição</th><th>De</th><th>Para</th><th>Por</th></tr></thead><tbody id="penBody"></tbody></table></div>
 </section>
 
@@ -350,7 +350,16 @@ function renderPen(){const q=norm($('#pq').value);const rows=penRows().filter(({
 for(const k of [...S.penSel])if(!rows.some(r=>r.k===k)&&!penRows().some(r=>r.k===k))S.penSel.delete(k);
 $('#penBody').innerHTML=rows.length?rows.map(({h,m,k})=>`<tr><td><input type="checkbox" class="penC" data-key="${esc(k)}" ${S.penSel.has(k)?'checked':''} aria-label="Selecionar ${esc(m.pat)}" style="width:22px;min-height:22px"></td><td>${fmt(h.em)}</td><td>${esc(h.origem)}${h.ref?' <span class="mut small">'+esc(h.ref)+'</span>':''}</td><td><b>${esc(m.pat)}</b></td><td>${esc(m.desc)}</td><td>${esc(m.de?.nome)}</td><td>${esc(m.para?.nome)}</td><td>${esc(h.por)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut">Nada pendente de transferência.</td></tr>';
 const all=$('#penAll');all.checked=rows.length>0&&rows.every(r=>S.penSel.has(r.k));all.indeterminate=!all.checked&&rows.some(r=>S.penSel.has(r.k));penBtnUpd()}
-function penBtnUpd(){const n=S.penSel.size,b=$('#penBtn');b.disabled=!n;b.textContent=n?`Marcar ${n} como transferido${n>1?'s':''}`:'Marcar como transferido'}
+function penBtnUpd(){const n=S.penSel.size,b=$('#penBtn'),r=$('#penPdf');b.disabled=!n;b.textContent=n?`Marcar ${n} como transferido${n>1?'s':''}`:'Marcar como transferido';r.disabled=!n;r.textContent=n?`Relatório de ${n} (PDF)`:'Relatório (PDF)'}
+async function pdfPend(){const rows=penRows().filter(r=>S.penSel.has(r.k));if(!rows.length)return toast('Marque os bens que entram no relatório');
+try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape'});
+doc.setFillColor(0,147,184);doc.rect(0,0,297,22,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Relatório de pendências de transferência',14,14);
+doc.setTextColor(20);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`Gerado em ${fmt(Date.now())} por ${me.nome||'SSI'} · ${rows.length} bem(ns)`,14,31);
+doc.autoTable({startY:36,head:[['Data','Origem','Patrimônio','Descrição','Modelo','De (responsável anterior)','Para (novo responsável)','Registrado por']],
+body:rows.map(({h,m})=>[fmt(h.em),h.origem+(h.ref?' '+h.ref:''),m.pat,m.desc||'',m.modelo||EQ.get(String(m.pat))?.modelo||'',pessoaTxt(m.de),pessoaTxt(m.para),h.por||'']),
+styles:{fontSize:8.5},headStyles:{fillColor:[0,147,184]},margin:{left:14,right:14},
+didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(120);doc.text('Página '+doc.internal.getNumberOfPages(),283,203,{align:'right'});doc.setTextColor(20)}});
+const z=n=>String(n).padStart(2,'0'),d=new Date();await save(`Pendencias de transferencia ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.pdf`,doc.output('blob'))}catch(e){if(!e.code)toast('Não foi possível gerar o PDF')}}
 async function penMark(){const by={};for(const k of S.penSel){const [id,i]=k.split(':');(by[id]??=[]).push(+i)}const n=S.penSel.size;
 if(!await ask(`Confirmar a transferência de ${n} bem(ns)? Eles saem de Pendentes e vão para o Histórico.`))return;
 try{for(const id in by){const h=HIS.find(x=>x.id===id);if(!h)continue;const movs=clone(h.movs);by[id].forEach(i=>{if(movs[i])movs[i].transf={em:Date.now(),por:me.nome}});await db.doc('historico/'+id).update({movs})}
@@ -420,6 +429,7 @@ case 'env-save':await busy(envSave);break;
 case 'env-labels':await busy(()=>pdfEtiquetas(ENV.find(x=>x.id===d.id)));break;
 case 'env-report':await busy(()=>pdfEnvio(ENV.find(x=>x.id===d.id)));break;
 case 'pen-mark':await busy(penMark);break;
+case 'pen-pdf':await busy(pdfPend);break;
 case 'login':if(me.uid){if(await ask('Sair da conta '+me.nome+'?'))await firebase.auth().signOut()}else{$('#lErr').textContent='';$('#dlgLogin').showModal()}break;
 case 'inv-more':S.invN+=200;renderInv();break;
 case 'inv-export':await busy(invExport);break;
