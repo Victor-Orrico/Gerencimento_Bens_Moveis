@@ -170,7 +170,7 @@ dialog::backdrop{background:#0008}
 {
 const ESTOQUE={nome:'ESTOQUE',siape:'959444',setor:'SES/SE-SSI'};
 const COLS=[['pat','Patrimônio'],['desc','Descrição'],['modelo','Modelo'],['win','Windows'],['ns','NS'],['imei1','IMEI 1'],['imei2','IMEI 2'],['siape','Siape'],['nome','Nome'],['setor','Setor'],['dataAq','Data Aquisição'],['estado','Estado'],['defeito','Defeito'],['local','Localização'],['valor','Valor Aquisição']];
-const LIB={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',at:'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'};
+const LIB={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',at:'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',bc:'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'};
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,13 +294,12 @@ function dlDev(){const l=(S.dev.p.nome.trim()||String(S.dev.p.siape||'').trim())
 function renderDevForm(){const f=$('#devForm'),d=S.dev;guard(f,()=>{f.innerHTML=`${pessoa('dev.p',d.p,'Quem está devolvendo')}
 <div style="margin-top:14px"><label>Novo responsável padrão para os itens devolvidos</label>${pessoa('dev.def',d.def)}</div>
 <div class="row" style="margin-top:14px"><div><label for="devPat">Patrimônio</label><input id="devPat" list="dlPatDev" placeholder="Ex.: 870403" autocomplete="off"><div class="mut small" id="devHint" style="margin-top:4px"></div></div><div class="nf"><button class="sec" data-act="dev-add">Adicionar</button></div></div>
-<div class="lines">${d.itens.length?d.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div class="box" style="padding:12px;display:grid;gap:8px"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="dev-del" data-i="${i}" aria-label="Remover">×</button></div><div><label>Novo responsável</label>${pessoa('dev.itens.'+i+'.para',x.para)}</div></div>`}).join(''):'<div class="empty">Nenhum bem adicionado.</div>'}</div>
-<div><label for="devObs">Observação</label><input id="devObs" data-k="dev.obs" value="${esc(d.obs)}" placeholder="Ex.: equipamento com tela trincada"></div>
+<div class="lines">${d.itens.length?d.itens.map((x,i)=>{const it=EQ.get(x.pat)||{pat:x.pat};return `<div class="box" style="padding:12px;display:grid;gap:8px"><div style="display:flex;gap:8px;justify-content:space-between"><div>${eqRow(it)}</div><button class="x" data-act="dev-del" data-i="${i}" aria-label="Remover">×</button></div><div><label>Novo responsável</label>${pessoa('dev.itens.'+i+'.para',x.para)}</div><div><label>Observação deste equipamento</label><input data-k="dev.itens.${i}.obs" value="${esc(x.obs||'')}" placeholder="Ex.: tela trincada, sem carregador" aria-label="Observação do patrimônio ${esc(x.pat)}"></div></div>`}).join(''):'<div class="empty">Nenhum bem adicionado.</div>'}</div>
 <div class="row" style="margin-top:14px;justify-content:space-between"><span class="nf mut">${d.itens.length} bem(ns)</span><div class="nf"><button class="ok" data-act="dev-save" ${d.itens.length?'':'disabled'}>Registrar devolução</button></div></div>`;dlDev()})}
 function renderDevList(){dlDev();const L=$('#devList');L.innerHTML=DEV.length?DEV.map(d=>`<article class="card" style="--c:var(--green)"><div class="top"><div><h3>${esc(d.numero)} · ${esc(d.devolvente?.nome)}</h3><div class="mut small">${fmt(d.criadaEm)} · recebido por ${esc(d.recebidoPor||'—')} · ${d.itens.length} bem(ns)</div></div><button class="sec" data-act="dev-pdf" data-id="${d.id}">Termo de devolução (PDF)</button></div><p class="small" style="margin:8px 0 0">${d.itens.map(x=>esc(x.pat)+' '+esc(x.desc)).join(' · ')}</p></article>`).join(''):'<div class="empty">Nenhuma devolução registrada.</div>'}
 async function devSave(){const d=S.dev;if(!d.p.nome.trim())return toast('Informe quem está devolvendo');{const no=d.itens.filter(x=>!EQ.get(x.pat)||!devDono(EQ.get(x.pat))).map(x=>x.pat);if(no.length)return toast('Não está no nome ou SIAPE de quem devolve: '+no.join(', '))}if(d.itens.some(x=>!x.para?.nome?.trim()))return toast('Informe o novo responsável de todos os itens');
 try{const reg=await moverVarios(d.itens.map(x=>({pat:x.pat,para:{nome:x.para.nome.trim(),siape:String(x.para.siape||'').trim(),setor:String(x.para.setor||'').trim()}})),'Devolução',null);
-const rec={numero:numero('D'),criadaEm:Date.now(),devolvente:clone(d.p),recebidoPor:me.nome,obs:d.obs.trim(),itens:reg.map(r=>{const it=EQ.get(r.pat)||{};return {pat:r.pat,desc:r.desc,modelo:r.modelo,ns:it.ns||'',estado:it.estado||'',respAnterior:r.de,novoResp:r.para}})};
+const rec={numero:numero('D'),criadaEm:Date.now(),devolvente:clone(d.p),recebidoPor:me.nome,itens:reg.map(r=>{const it=EQ.get(r.pat)||{},o=d.itens.find(x=>x.pat===r.pat);return {pat:r.pat,desc:r.desc,modelo:r.modelo,ns:it.ns||'',estado:it.estado||'',respAnterior:r.de,novoResp:r.para,obs:String(o?.obs||'').trim()}})};
 const ref=await db.collection('devolucoes').add(rec);S.dev={p:{nome:'',siape:'',setor:''},def:{...ESTOQUE},obs:'',itens:[]};renderDevForm();toast('Devolução '+rec.numero+' registrada');
 setTimeout(()=>{const id=ref?.id;if(id)pdfDev({...rec,id})},300)}catch(e){toast('Erro ao registrar: '+(e.code||e.message))}}
 
@@ -365,7 +364,7 @@ function pdfHead(doc,titulo,linhas){doc.setFillColor(10,92,255);doc.rect(0,0,210
 function assin(doc,y,a,b){if(y>250){doc.addPage();y=30}y+=24;doc.line(14,y,94,y);doc.line(116,y,196,y);doc.setFontSize(9);doc.text(a,14,y+5);doc.text(b,116,y+5)}
 async function pdfDev(d){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
 let y=pdfHead(doc,'Termo de devolução de equipamentos',[`Nº ${d.numero} · ${fmt(d.criadaEm)}`,`Devolvido por: ${pessoaTxt(d.devolvente)}`,`Recebido por: ${d.recebidoPor||'SSI'}`,`Declaro que devolvi os bens relacionados abaixo, que passam à responsabilidade indicada em cada linha.`]);
-doc.autoTable({startY:y,head:[['Patrimônio','Descrição','Modelo','NS','Estado','Novo responsável']],body:d.itens.map(x=>[x.pat,x.desc,x.modelo,x.ns,x.estado,pessoaTxt(x.novoResp)]),styles:{fontSize:9},headStyles:{fillColor:[0,160,90]}});
+doc.autoTable({startY:y,head:[['Patrimônio','Descrição','Modelo','NS','Estado','Novo responsável','Observação']],body:d.itens.map(x=>[x.pat,x.desc,x.modelo,x.ns,x.estado,pessoaTxt(x.novoResp),x.obs||'']),styles:{fontSize:8.5},headStyles:{fillColor:[0,160,90]},columnStyles:{6:{cellWidth:40}}});
 y=doc.lastAutoTable.finalY+6;doc.setFontSize(10);doc.text(`Total: ${d.itens.length} bem(ns)`,14,y);if(d.obs){y+=6;doc.text(doc.splitTextToSize('Observação: '+d.obs,182),14,y)}
 assin(doc,y,'Quem devolveu: '+(d.devolvente?.nome||''),'Recebido por (SSI): '+(d.recebidoPor||''));
 await save(`Termo de devolucao ${d.numero}.pdf`,doc.output('blob'))}catch(e){if(!e.code)toast('Não foi possível gerar o PDF')}}
@@ -378,12 +377,14 @@ let y=pdfHead(doc,'Relatório de envio de equipamentos',[`Nº ${e.numero} · ${f
 doc.autoTable({startY:y,head:[['Caixa','Patrimônio','Descrição','Modelo','NS','Novo responsável']],body:e.caixas.flatMap(c=>c.itens.map(x=>[c.n,x.pat,x.desc,x.modelo,x.ns,pessoaTxt(x.novoResp)])),styles:{fontSize:9},headStyles:{fillColor:[230,38,31]}});
 y=doc.lastAutoTable.finalY+6;doc.setFontSize(10);doc.text(e.caixas.map(c=>`Caixa ${c.n}: ${c.itens.length}`).join('   '),14,y);if(e.obs){y+=6;doc.text(doc.splitTextToSize('Observação: '+e.obs,182),14,y)}
 assin(doc,y,'Expedido por: '+(e.por||''),'Recebido por: '+(e.destinatario?.nome||''));await save(`Relatorio de envio ${e.numero}.pdf`,doc.output('blob'))}catch(er){if(!er.code)toast('Não foi possível gerar o PDF')}}
-async function pdfEtiquetas(e){try{await loadPdf();const doc=new window.jspdf.jsPDF({unit:'mm',format:'a6',orientation:'landscape'});const W=148,H=105;
-e.caixas.forEach((c,ci)=>{if(ci)doc.addPage();doc.setLineWidth(.8);doc.rect(4,4,W-8,H-8);doc.setFont('helvetica','bold');doc.setFontSize(26);doc.text(`CAIXA ${c.n}/${e.caixas.length}`,9,17);
-doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(`Envio ${e.numero} · ${fmtD(e.criadoEm)}`,W-9,12,{align:'right'});doc.text(`${c.itens.length} bem(ns)`,W-9,17,{align:'right'});
-doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize('Para: '+(e.destinatario?.nome||''),W-18),9,26);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(doc.splitTextToSize([e.destinatario?.setor,e.local].filter(Boolean).join(' · '),W-18),9,31);
-doc.line(9,35,W-9,35);const ids=c.itens.map(x=>String(x.pat));const cols=ids.length>24?4:3,rowsN=Math.ceil(ids.length/cols),fs=Math.max(8,Math.min(22,Math.floor(56/Math.max(rowsN,1)*2.4)));doc.setFont('courier','bold');doc.setFontSize(fs);const lh=fs*.42,cw=(W-18)/cols;
-ids.forEach((id,i)=>{const r=i%rowsN,col=Math.floor(i/rowsN);doc.text(id,9+col*cw,42+r*lh+lh*.5)})});
+function barcodePng(txt){const c=document.createElement('canvas');window.JsBarcode(c,txt,{format:'CODE128',width:3,height:70,margin:0,displayValue:false});return c.toDataURL('image/png')}
+async function pdfEtiquetas(e){try{await loadPdf();await load(LIB.bc);const doc=new window.jspdf.jsPDF({unit:'mm',format:'a6',orientation:'landscape'});const W=148,H=105,COLS=3,ROWS=4,PER=COLS*ROWS,cw=(W-18)/COLS,ch=(H-4-40)/ROWS;let first=true;
+e.caixas.forEach(c=>{const ids=c.itens.map(x=>String(x.pat)),pags=Math.max(1,Math.ceil(ids.length/PER));
+for(let pg=0;pg<pags;pg++){if(!first)doc.addPage();first=false;doc.setLineWidth(.8);doc.rect(4,4,W-8,H-8);doc.setFont('helvetica','bold');doc.setFontSize(26);doc.text(`CAIXA ${c.n}/${e.caixas.length}`,9,17);
+doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(`Envio ${e.numero} · ${fmtD(e.criadoEm)}`,W-9,12,{align:'right'});doc.text(`${c.itens.length} bem(ns)${pags>1?` · folha ${pg+1}/${pags}`:''}`,W-9,17,{align:'right'});
+doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize('Para: '+(e.destinatario?.nome||''),W-18)[0],9,26);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(doc.splitTextToSize([e.destinatario?.setor,e.local].filter(Boolean).join(' · '),W-18)[0]||'',9,31);
+doc.line(9,35,W-9,35);
+ids.slice(pg*PER,(pg+1)*PER).forEach((id,k)=>{const col=k%COLS,row=Math.floor(k/COLS),x=9+col*cw,y=38+row*ch;doc.addImage(barcodePng(id),'PNG',x+1,y,cw-4,ch-5.5);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(id,x+1+(cw-4)/2,y+ch-2.2,{align:'center'})})}});
 await save(`Etiquetas ${e.numero}.pdf`,doc.output('blob'))}catch(er){if(!er.code)toast('Não foi possível gerar o PDF')}}
 
 /* ---------- eventos ---------- */
@@ -455,7 +456,7 @@ $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').t
 $('#lCancel').onclick=()=>$('#dlgLogin').close();
 $('#lReset').onclick=async()=>{const m=$('#lEmail').value.trim();if(!m){$('#lErr').textContent='Digite o e-mail primeiro.';return}try{await auth.sendPasswordResetEmail(m);$('#lErr').textContent='Se o e-mail estiver cadastrado, um link para criar nova senha foi enviado.'}catch{$('#lErr').textContent='Não foi possível enviar o e-mail.'}};
 let first=true;auth.onAuthStateChanged(async u=>{if(!first){location.reload();return}first=false;
-if(u){me.uid=u.uid;me.nome=u.displayName||u.email;try{SSI=(await db.doc('ssi/'+u.email.toLowerCase()).get()).exists}catch{SSI=false}}
+if(u){me.uid=u.uid;me.nome=u.displayName||u.email;try{const sd=await db.doc('ssi/'+u.email.toLowerCase()).get();SSI=sd.exists;const nm=sd.exists&&sd.data()?.nome;if(nm&&String(nm).trim())me.nome=String(nm).trim()}catch{SSI=false}}
 document.querySelectorAll('[data-ssi]').forEach(b=>b.hidden=!SSI);$('#tabPed').textContent=SSI?'Solicitações':'Meus pedidos';
 $('#who').textContent=u?(me.nome+(SSI?' · equipe SSI':' · sem acesso SSI')):'';$('#btnLogin').textContent=u?'Sair':'Entrar (SSI)';
 if(u&&!SSI)toast('Este e-mail não está cadastrado como equipe SSI.');
